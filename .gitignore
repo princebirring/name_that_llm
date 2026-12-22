@@ -1,0 +1,13 @@
+# Data & model weights
+data/
+*.parquet
+*.csv
+*.pt
+*.bin
+*.model
+
+# Python & Jupyter cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
