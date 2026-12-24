@@ -15,7 +15,8 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 from . import filters, load
 from .clusters import assign_clusters, is_prompt_based, select_panel_clusters
-from .config import CLEAN_LICENCES, LABELS, OUT_COLUMNS, PREFIX_CHARS, REASONS
+from .config import (CLEAN_LICENCES, KIMI_PANEL_OK, KIMI_WEIGHT_OTHER, KIMI_WEIGHTS, LABELS, OUT_COLUMNS,
+                     PREFIX_CHARS, REASONS)
 from .similarity import RefIndex, max_sims
 from .text import norm_key
 
@@ -47,7 +48,7 @@ def flags_col(df: pd.DataFrame) -> pd.Series:
     parts = [
         np.where(df["flag_kb_proxy"], "kb_proxy,", ""),
         np.where(df["flag_kb_proxy_after_ruling"], "kb_proxy_after_ruling,", ""),
-        np.where(df["kimi_unknown"], "kimi_reasoning_unknown,", ""),
+        np.where(df["kimi_r"] != "", "kimi_reasoning_" + df["kimi_r"] + ",", ""),
         np.where(df["claude_addition"], "claude24k_addition,", ""),
         np.where(df["licence"].str.contains("unverified"), "licence_unverified,", ""),
     ]
@@ -97,7 +98,10 @@ def run(args) -> dict:
     assert df["id"].is_unique, "row ids must be unique"
     del pool, claude
     df["licence"] = df["licence_raw"].map(lambda r: load.normalise_licence(r, args.accept_readme_licence))
-    df["kimi_unknown"] = df["model"].eq("kimi-k3") & df["gen_reasoning"].str.lower().isin(["unknown", ""])
+    kr = df["gen_reasoning"].str.strip().str.lower().replace("", "unknown")
+    df["kimi_r"] = np.where(df["model"].eq("kimi-k3") & (kr != "high"), kr, "")  # non-high kimi rows (flagged)
+    df["kimi_row"] = df["model"].eq("kimi-k3")
+    df["kimi_reason"] = np.where(df["kimi_row"], kr, "")
     stats["rows_in"] = len(df)
     stats["in_by_source"] = df["source"].value_counts().to_dict()
     stats["in_by_label"] = df["model"].value_counts().to_dict()
@@ -132,7 +136,7 @@ def run(args) -> dict:
     sims = {"max_train": max_train, "max_prompt": max_prompt, "near_dup_thr": args.near_dup_thr,
             "prompt_thr": args.prompt_thr, "passage_thr": args.passage_thr}
     masks = filters.leak_masks(df, train_keys, train_prefixes, replay_keys, sims)
-    masks.update(filters.fidelity_masks(df, kimi_keep=tuple(args.kimi_keep.split(","))))
+    masks.update(filters.fidelity_masks(df, kimi_keep=tuple(args.kimi_keep.split(",")) if args.kimi_keep else None))
     leak_reason = filters.assign_reasons({k: v for k, v in masks.items() if k in REASONS[:9]}, len(df))
     alive = leak_reason == ""
     dup = filters.exact_dup_mask(df, alive)
@@ -160,12 +164,13 @@ def run(args) -> dict:
     kept = df[reason == ""].copy()
     kept["row"] = np.flatnonzero(reason == "")
     kept["prompt_cluster"] = assign_clusters(kept, args.seed)
-    kept["weight"] = np.where(kept["kimi_unknown"], kept["weight"] * 0.5, kept["weight"]).astype("float32")
+    kmult = kept["kimi_reason"].map(lambda r: KIMI_WEIGHTS.get(r, KIMI_WEIGHT_OTHER)).astype("float32")
+    kept["weight"] = np.where(kept["kimi_row"], kept["weight"] * kmult, kept["weight"]).astype("float32")
     kept["flags"] = flags_col(kept)
     kept["clean_ok"] = kept["licence"].isin(CLEAN_LICENCES) & ~kept["flag_kb_proxy_after_ruling"]
 
     # 6. holdout panel --------------------------------------------------------------
-    panel_ok = kept["clean_ok"] & ~kept["kimi_unknown"]  # panel is licence-clean and has no weak-label kimi rows
+    panel_ok = kept["clean_ok"] & (~kept["kimi_row"] | kept["kimi_reason"].isin(KIMI_PANEL_OK))  # kimi: high/default only
     cand = kept[panel_ok & is_prompt_based(kept["prompt_cluster"])]
     chosen = select_panel_clusters(cand[["prompt_cluster", "model", "weight"]], args.panel_clusters, args.panel_per_label)
     in_panel_cluster = kept["prompt_cluster"].isin(set(chosen))
@@ -215,9 +220,25 @@ def run(args) -> dict:
                             "full": full["source"].value_counts(), "clean": clean["source"].value_counts(),
                             "panel": panel["source"].value_counts()}).fillna(0).astype(int)
     stats["by_source"] = src_tab
-    kimi = df[df["model"] == "kimi-k3"]
-    stats["kimi_curly_by_reasoning"] = (kimi.groupby(kimi["gen_reasoning"].replace("", "(blank)"))["text"]
-                                        .agg(rows="size", curly=lambda s: s.str.contains("[‘’“”]").mean()).round(3).to_dict("index"))
+    kimi = df[df["kimi_row"]].copy()
+    kimi["r"] = kimi["kimi_reason"]
+    tab = kimi.groupby("r").agg(rows_in=("id", "size"))
+    tab["kept_full"] = full[full["kimi_row"]].groupby("kimi_reason").size()
+    tab["kept_clean"] = clean[clean["kimi_row"]].groupby("kimi_reason").size()
+    tab["panel"] = panel[panel["kimi_row"]].groupby("kimi_reason").size()
+    tab["weight_x"] = [KIMI_WEIGHTS.get(r, KIMI_WEIGHT_OTHER) if not args.kimi_keep else float("nan") for r in tab.index]
+    t = typography(kimi.assign(model=kimi["r"]))
+    for col in ("emdash", "curly", "parens", "semicolon", "mean_words"):
+        tab[col] = pd.Series({k: v[col] for k, v in t.items()})
+    tab["curly"] = tab["curly"]
+    tab = tab.fillna({"kept_full": 0, "kept_clean": 0, "panel": 0})
+    for c in ("kept_full", "kept_clean", "panel"):
+        tab[c] = tab[c].astype(int)
+    tab = tab.sort_values("rows_in", ascending=False)
+    stats["kimi_by_reasoning"] = tab
+    stats["kimi_train_typography"] = typography(train[train["model"] == "kimi-k3"]).get("kimi-k3", {})
+    stats["kimi_kept"] = {"full": int(full["kimi_row"].sum()), "clean": int(clean["kimi_row"].sum()),
+                          "panel": int(panel["kimi_row"].sum())}
 
     # run-info (not in manifest: timings vary) ------------------------------------------
     own, kids = peak_ram_gb(workers_gb)
@@ -259,7 +280,9 @@ def parse(argv=None):
     ap.add_argument("--near-dup-thr", type=float, default=0.8)
     ap.add_argument("--prompt-thr", type=float, default=0.3)
     ap.add_argument("--passage-thr", type=float, default=0.3)
-    ap.add_argument("--kimi-keep", default="high", help="comma list of kimi-k3 gen_reasoning values to keep")
+    ap.add_argument("--kimi-keep", default=None,
+                    help="strict override: comma list of kimi-k3 gen_reasoning values to keep (unknown always kept), "
+                         "others dropped, e.g. high. Default: keep all, weight by reasoning setting")
     ap.add_argument("--panel-clusters", type=int, default=400)
     ap.add_argument("--panel-per-label", type=int, default=200)
     ap.add_argument("--accept-readme-licence", action="store_true",

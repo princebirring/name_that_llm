@@ -176,7 +176,6 @@ def test_select_panel_clusters_quota_and_determinism():
     ("prompt_sim", "train_prompt_sim"), ("unknown_label", "unknown_label"), ("gem_dash", "gemini_emdash"),
     ("gem_paren", "gemini_parens"), ("reroute", "gemini37_reroute"), ("newline", "line_break"),
     ("markdown", "markdown"), ("refusal", "refusal"), ("short", "length"), ("long", "length"),
-    ("kimi_low", "kimi_reasoning"),
 ])
 def test_each_reason(built, name, reason):
     _, sp, _, _, log = built
@@ -198,13 +197,30 @@ def test_claude_handling(built):
     assert log.loc["claude24k:c4", "reason"] in ("near_dup_train", "train_passage_sim", "train_prefix150")
 
 
-def test_kimi_unknown_weight_halved(built):
-    root, _, out, _, _ = built
-    full = pd.read_parquet(out / "pool_full.parquet")
+def test_kimi_weighted_not_dropped(built):
+    _, sp, out, _, log = built
+    assert sp["kimi_low"] not in log.index  # no drop for reasoning alone
+    full = pd.read_parquet(out / "pool_full.parquet").set_index("id")
     k = full[full["model"] == "kimi-k3"]
-    unk = k[k["flags"].str.contains("kimi_reasoning_unknown")]
-    assert len(unk) > 0 and (unk["gen_reasoning"] == "unknown").all()
-    assert set(k["gen_reasoning"]) <= {"high", "unknown"}
+    assert {"high", "low", "unknown"} <= set(k["gen_reasoning"])
+    base = {"high": 1.0, "low": 0.25, "unknown": 0.25}
+    pool = pd.read_parquet(os.path.join(built[0], "pool", "ntl_open_pool.parquet")).set_index("id")
+    for rid, row in k.iterrows():
+        if rid in pool.index and row["gen_reasoning"] in base:
+            assert row["weight"] == pytest.approx(pool.loc[rid, "w"] * base[row["gen_reasoning"]], rel=1e-5)
+    assert k["flags"][k["gen_reasoning"] == "unknown"].str.contains("kimi_reasoning_unknown").all()
+
+
+def test_kimi_panel_only_high_default(built):
+    panel = pd.read_parquet(built[2] / "holdout_panel.parquet")
+    assert set(panel.loc[panel["model"] == "kimi-k3", "gen_reasoning"]) <= {"high", "default"}
+
+
+def test_kimi_strict_override_drops():
+    df = pd.DataFrame({"model": ["kimi-k3"] * 4, "gen_reasoning": ["high", "low", "unknown", "default"],
+                       "text": ["x"] * 4, "n_words": [50] * 4, "flag_gemini37_routing_risk": [False] * 4})
+    assert not filters.fidelity_masks(df)["kimi_reasoning"].any()
+    assert list(filters.fidelity_masks(df, kimi_keep=("high",))["kimi_reasoning"]) == [False, True, False, True]
 
 
 # ---- variants, panel, determinism ------------------------------------------------------

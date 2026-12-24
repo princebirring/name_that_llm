@@ -35,3 +35,8 @@ REASONS = [
     "refusal",
     "length",
 ]
+
+# kimi-k3 rows are weighted by reasoning setting instead of dropped (multiplies the pool's `w`).
+KIMI_WEIGHTS = {"high": 1.0, "default": 0.5, "off": 0.5}
+KIMI_WEIGHT_OTHER = 0.25  # unknown, blank, low, other, ...
+KIMI_PANEL_OK = ("high", "default")

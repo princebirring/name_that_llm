@@ -18,6 +18,8 @@ def md_table(df: pd.DataFrame, index=True, digits=3) -> str:
         for v, k in zip(row, kinds):
             if k in "iu":
                 cells.append(f"{int(v):,}")
+            elif k == "f" and v != v:
+                cells.append("")
             elif k == "f":
                 cells.append(f"{v:.{digits}f}" if abs(v) < 10 else f"{v:,.1f}")
             else:
@@ -49,7 +51,7 @@ def write_report(s: dict, report_dir: str, out_dir: str) -> None:
     w("## Input columns\n")
     w("Open Pool v23 (`ntl_open_pool.parquet`): " + ", ".join(f"`{c}`" for c in s["columns"]["pool"]) + ".\n")
     w("Claude-24k (`claude_generations.parquet`): " + ", ".join(f"`{c}`" for c in s["columns"]["claude"]) + ".\n")
-    w("Used: weight = pool `w` (Claude additions 1.0; kimi-k3 unknown reasoning x0.5); prompt = `prompt_canon` + "
+    w("Used: weight = pool `w` (Claude additions 1.0; kimi-k3 multiplied by reasoning setting: high x1.0, default/off x0.5, all others incl. unknown x0.25; nothing dropped for reasoning alone unless `--kimi-keep` is given); prompt = `prompt_canon` + "
       "`prompts.parquet:prompt_text` (Claude: `prompt`). Claude replays are marked by `prompt_type == "
       "train_prompt_replay`.\n")
     w("## Exclusions by reason\n")
@@ -73,11 +75,16 @@ def write_report(s: dict, report_dir: str, out_dir: str) -> None:
     w("## Per-label counts\n")
     cnt = pd.DataFrame({k: pd.Series(v) for k, v in s["counts"].items()}).reindex(LABELS).fillna(0).astype(int)
     w(md_table(cnt.rename_axis("label")) + "\n")
-    w("Kimi-k3 curly-quote rate by `gen_reasoning` (filter-direction check; `high` > `low`):\n")
-    w(md_table(pd.DataFrame(s["kimi_curly_by_reasoning"]).T.rename_axis("gen_reasoning")) + "\n")
-    w("Reading: kimi-k3 `high`/`default`/`off` rows carry curly quotes at a rate close to the train rate "
-      "(see typography below), while `unknown`/blank rows do not. The spec keeps only `high` plus `unknown` "
-      "(weight x0.5); `--kimi-keep high,default,off` would widen it. Kimi `unknown` rows are never put in the panel.\n")
+    kk = s["kimi_kept"]
+    w("### kimi-k3 by reasoning setting\n")
+    w(f"Kimi rows kept: full {kk['full']:,}, clean {kk['clean']:,}, panel {kk['panel']:,}. Weights multiply the pool's `w`; "
+      "the panel takes only `high` and `default` kimi rows. Typography columns are the share of rows with the feature "
+      "(mean words for the last), over all input rows of that setting, compared with train kimi-k3.\n")
+    kt = s["kimi_by_reasoning"].copy()
+    w(md_table(kt.rename_axis("gen_reasoning")) + "\n")
+    tr = s["kimi_train_typography"]
+    w(f"Train kimi-k3 ({tr.get('n', 0)} rows): em dash {tr.get('emdash', 0):.3f}, curly quotes {tr.get('curly', 0):.3f}, "
+      f"parentheses {tr.get('parens', 0):.3f}, semicolons {tr.get('semicolon', 0):.3f}, mean words {tr.get('mean_words', 0):.1f}.\n")
     w("## Typography vs train\n")
     w("Share of rows containing the feature (mean words for the last table).\n")
     names = {"emdash": "em dash —", "curly": "curly quotes", "parens": "parentheses", "semicolon": "semicolons",

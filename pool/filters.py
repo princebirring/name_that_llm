@@ -35,13 +35,16 @@ def leak_masks(df: pd.DataFrame, train_keys: set, train_prefixes: set, replay_ke
     return m
 
 
-def fidelity_masks(df: pd.DataFrame, kimi_keep=("high",), kimi_unknown=("unknown", "")) -> dict[str, np.ndarray]:
+def fidelity_masks(df: pd.DataFrame, kimi_keep=None, kimi_unknown=("unknown", "")) -> dict[str, np.ndarray]:
     m = {}
     model = df["model"]
     reasoning = df["gen_reasoning"].str.strip().str.lower()
     is_kimi = model.eq("kimi-k3")
-    keep = reasoning.isin(set(kimi_keep)) | reasoning.isin(set(kimi_unknown))
-    m["kimi_reasoning"] = (is_kimi & ~keep).to_numpy()
+    if kimi_keep is None:  # default: weight by reasoning setting, drop nothing
+        m["kimi_reasoning"] = np.zeros(len(df), bool)
+    else:  # strict override, e.g. ("high",)
+        keep = reasoning.isin(set(kimi_keep)) | reasoning.isin(set(kimi_unknown))
+        m["kimi_reasoning"] = (is_kimi & ~keep).to_numpy()
     is_gem = model.str.startswith("gemini")
     m["gemini_emdash"] = (is_gem & df["text"].str.contains(EM_DASH, regex=False)).to_numpy()
     m["gemini_parens"] = (is_gem & df["text"].str.contains(r"[()]", regex=True)).to_numpy()
