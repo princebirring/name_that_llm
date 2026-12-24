@@ -173,13 +173,12 @@ Prince ruled out all paid generation on 2026-12-24 (Revision 2). The research st
 | Kaggle TPU v5e-8 | 20 h/week per account; 9 h sessions | **LoRA training of specialists/readers: ~14× faster than 2×T4 for Qwen3-8B** | torch-xla/JAX friction; adapters must then run on T4 | R (D754657) |
 | Kaggle CPU sessions | 4 cores, ~30 GB RAM, 12 h; no weekly GPU quota | Data pool build, n-gram members, stackers | Slow for anything neural | R |
 | M2 MacBook, 16 GB | ~11 GB usable GPU memory | Data pool build (CPU), debugging, small checks | No 14B+ training; DeBERTa-large ~1–3 samples/s | R/I |
-| Second MacBook | unknown | Same as M2 if reachable | Groot checking | — |
 
 Whether scoring reruns of a submission count against the weekly GPU quota is **unknown** [U]; we assume they do not, but plan as if rehearsals do.
 
 ### 4.2 Allocation to Jan 13 (3 weeks; per Kaggle account unless stated)
 
-With one account: ~90 T4-h and ~60 TPU-h. With two (Prince + Vivek): double that [I].
+Prince's account only (D5): ~90–100 T4-h and ~60–70 TPU-h to Jan 13 [I]. The weekly split is tracked in Linear PRI-28.
 
 | Workload | Where | Hours | Tag |
 |---|---|---|---|
@@ -190,7 +189,7 @@ With one account: ~90 T4-h and ~60 TPU-h. With two (Prince + Vivek): double that
 | Data pool build (PRI-12) | M2 or Kaggle CPU | 2–6 CPU-h, no quota | I |
 | **GPU total** | | **~70–100 T4-h + 25–45 TPU-h** | I |
 
-This fits two accounts comfortably and one account only if rehearsals are trimmed [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
+With one account this fits only if rehearsals are trimmed to 2 before integration [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
 
 ### 4.3 What compute cannot fix [I]
 
@@ -239,7 +238,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | Public inputs deleted or emptied before we submit (refused at submit) | Med [R] | Mirror small inputs now; for big builds, keep a fallback variant that skips the stage |
 | Disk I/O variance pushes the run over 9 h | High [R: 20–264 MB/s] | Time guards per stage; target ≤ 8 h on slow sessions |
 | Public/private shake-up (different class mix, SE ~0.01) | High [V/R] | Select on replay CV + panel, not public LB |
-| Free Kaggle quota too small (one account) | Med [I] | Use TPU for training; trim rehearsals; ask for a second account's quota (D5) |
+| Free Kaggle quota too small (one account, D5) | Med-high [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
 | Holdout panel misleads (community text ≠ host text) | Med [R] | Panel is a veto only; replay CV leads |
 | Staff rule against CC BY-SA, non-commercial or post-ruling proxy rows | Low-med [V open question] | Licence-clean variant ready from PRI-12 |
 | Bots cannot submit or accept rules on Kaggle | Certain [I] | Prince/Vivek accounts submit; bots prepare notebooks |
@@ -256,16 +255,16 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | D2 | Budget | **Zero.** No money at all |
 | D3 | Paid API generation | **No** |
 | D4 | Rented GPUs, paid Colab, paid services | **No** |
+| D5 | Kaggle accounts | **Prince's account only**, for testing and submissions (~30 T4-h + 20 TPU-h per week, 5 submissions/day). Second MacBook skipped |
 
 **Still open:**
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D5 | Kaggle accounts: whose free GPU/TPU quota bots may use, who submits | Prince and Vivek submit; use both accounts' quota (it doubles §4.2 capacity) |
 | D6 | Seek a team merger before Jan 6 23:59 UTC | Decide by Jan 5; Drax prepares the facts |
 | D7 | Encoder work (PR #3 M3 priority, agreed with Vivek) | Optional under the fork strategy (§1.3); needs Vivek's agreement |
 
-**Bots can do alone:** everything in §5 except Kaggle submissions and the use of personal Kaggle quotas (D5).
+**Bots can do alone:** everything in §5 except Kaggle submissions, which go through Prince's account.
 
 ---
 
@@ -287,7 +286,6 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | "Bi-Cluster" readers | Read the 0.769 notebook code during step 1 | Gamora |
 | Whether submission reruns use weekly GPU quota | Kaggle quota page after the first fork submission | Groot |
 | Kaggle per-file limit, P100 status | Groot's compute check | Groot |
-| Whether bots can reach the second MacBook | Groot | Groot |
 
 ## 10. Changelog
 
@@ -299,3 +297,4 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
   - The own 27B reader is dropped.
   - Odds lowered (§0).
   - D1–D4 recorded.
+- **Rev 3 (2026-12-24):** D5 recorded (Prince's Kaggle account only; second MacBook skipped). Linear board aligned: new tickets PRI-26 (fork), PRI-27 (runtime), PRI-28 (quota). PRI-14 and PRI-21 cancelled.
