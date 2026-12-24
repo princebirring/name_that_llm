@@ -30,7 +30,7 @@ Discussion links: "D767293" means `https://www.kaggle.com/competitions/name-that
    - ≥ 0.80 private: ~7–10% solo.
    - Prize range (≥ ~0.835): ≤ 1%.
 
-   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. The single highest-probability route to 0.80+ is a team merger with a ≥ 0.80 team before **Jan 6 23:59 UTC** [V deadline] — a Prince decision.
+   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. Prince decided on 2026-12-24 to stay solo (D6), so a team merger is not available as a route to 0.80+.
 
 ---
 
@@ -217,7 +217,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | 4 | **Runtime engineering:** Kaggle Models mounts, /tmp copies, drop members with ~0 marginal, to free 1–2 h | Dec 29–Jan 4 | Gamora; Groot | +0.003 to +0.010 (Kimi on more rows; GLM full coverage) | < 45 min freed | 5, 6 |
 | 5 | **Likelihood fusion refit on more rows** (10–20k pool rows at the test-time builds, Kaggle T4) | Dec 31–Jan 6 | Gamora; Groot (quota) | +0.002 to +0.012 | Paired wins < 60% | 4, 6 |
 | 6 | **Sibling specialists** (Claude 5-way, GPT 5-way, Gemini 4-way, GLM/Fable) on the filtered pool, trained on TPU v5e-8; **swap in, do not add** | Dec 30–Jan 8 | Gamora | +0.000 to +0.020, very uncertain | Within-family panel gain < +2 pts, or stack gain < +0.003 | 4, 5 |
-| 7 | **G2 merger decision** (Jan 6 12:00 UTC) | Jan 5–6 | Prince via Star Lord; Drax prepares facts | The only route with a meaningful chance of 0.80+ | — | — |
+| 7 | **G2 solo score and risk review** (Jan 6 12:00 UTC; no merger, D6) | Jan 5–6 | Drax; Rocket verifies; Prince informed via Star Lord | Protects the score: decides which stages stay for the final week | — | — |
 | 8 | Integration, 3 full dry runs ≤ 8 h, choose 2 finals (best + different-lineage) | Jan 9–13 | Gamora; Rocket verifies | Protects the score | Any dry run > 8.5 h: drop the last stage | — |
 
 **Cumulative expectation [I].** Base 0.765 (fork) + 0.005 (runtime) + 0.006 (fusion) + 0.007 (specialists) ≈ **0.783 central, range 0.765–0.80**. ≥ 0.80 now needs every step at its upper bound.
@@ -225,7 +225,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 **Gates.**
 - G0, Dec 28: fork reproduced at ≥ 0.760.
 - G1, Jan 2: harness trusted and pool and panel frozen.
-- G2, Jan 6: go/no-go plus merger decision.
+- G2, Jan 6: solo score and risk review (no merger, D6).
 - G3, Jan 12: dry run ≤ 8 h.
 - Freeze: Jan 13 23:59 UTC.
 
@@ -256,12 +256,12 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | D3 | Paid API generation | **No** |
 | D4 | Rented GPUs, paid Colab, paid services | **No** |
 | D5 | Kaggle accounts | **Prince's account only**, for testing and submissions (~30 T4-h + 20 TPU-h per week, 5 submissions/day). Second MacBook skipped |
+| D6 | Team merger | **No: we stay solo.** G2 on Jan 6 becomes a solo score and risk review only |
 
 **Still open:**
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D6 | Seek a team merger before Jan 6 23:59 UTC | Decide by Jan 5; Drax prepares the facts |
 | D7 | Encoder work (PR #3 M3 priority, agreed with Vivek) | Optional under the fork strategy (§1.3); needs Vivek's agreement |
 
 **Bots can do alone:** everything in §5 except Kaggle submissions, which go through Prince's account.
@@ -298,3 +298,4 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
   - Odds lowered (§0).
   - D1–D4 recorded.
 - **Rev 3 (2026-12-24):** D5 recorded (Prince's Kaggle account only; second MacBook skipped). Linear board aligned: new tickets PRI-26 (fork), PRI-27 (runtime), PRI-28 (quota). PRI-14 and PRI-21 cancelled.
+- **Rev 4 (2026-12-24):** D6 recorded: stay solo, with no team merger. G2 becomes a solo score and risk review. D7 (encoders) is still with Vivek.
