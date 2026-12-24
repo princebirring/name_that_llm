@@ -19,6 +19,16 @@ Prepared for Vivek. Source: Linear project "Kaggle Hackathon - Name that LLM" (t
 - **Public inputs can be traps:** some model mirrors were emptied and kernels using them are refused at submit, and some inputs have no stated licence.
 - **Test structure is not official.** The 1 to 3 passages per prompt figure is a participant inference.
 
+## Execution sequence (Vivek's order)
+
+1. Define the baseline.
+2. Improve on it using an encoder.
+3. Add a weighted score.
+4. Add eligible external datasets.
+5. Run 5-fold CV and decide: logistic regression vs SGDClassifier, number of iterations, TF-IDF `max_features`.
+6. Refine further with pretrained encoders.
+7. Review, as we go, whether larger pretrained models can be used.
+
 ## 3. Plan by phase
 
 | Phase | Dates | Goal | Tickets |
@@ -44,12 +54,15 @@ Prepared for Vivek. Source: Linear project "Kaggle Hackathon - Name that LLM" (t
 
 ### M2: Foundations (Dec 25-26)
 
-- **PRI-9 (P0) GroupKFold-by-prompt plus test-regime replay CV harness.** Replay each held-out prompt at k of 1 to 3, run through the full inference path, average across seeds. This is the foundation for every later decision.
+- **PRI-9 (P0) GroupKFold-by-prompt plus test-regime replay CV harness.** Group by `prompt_id` with StratifiedGroupKFold. Replay each held-out prompt at k of 1 to 3 (test-regime subsampling), run through the full inference path, and average across multiple random seeds per fold so Balanced Accuracy is not noisy on small validation slices. This is the foundation for every later decision.
 - **PRI-10 Prompt-disjoint external holdout and leak-free OOF store.** One standard out-of-fold format for every model, so members can be stacked and compared.
+- **Reported by Vivek, not yet verified (PR #4, branch `feat/tfidf-deberta-pipeline`):** deduplicated external datasets plus word/char TF-IDF plus metadata plus SGDClassifier raised 5-fold OOF Balanced Accuracy from 0.3156 to 0.4994, evaluated on original competition rows only. Proposal: plug it into the PRI-10 OOF store. (His review comment says PR #3; PR #3 is the detailed plan doc, his pipeline is PR #4.)
 - **PRI-11 (P0) End-to-end offline notebook plus 9 hour runtime and VRAM profiling harness.** Per-member time and memory extrapolated to 4,000 rows, tolerant path handling, loud failures, output validation.
 - **PRI-12 Curate external data (Open Pool, 482k passages).** Filter for host-style fidelity (length, no markdown, typography), dedupe against train, handle gemini-3.7-flash drift.
 
 ### M3: Model members (by Jan 2)
+
+Priority order (Vivek), given 2x T4 and the 9 hour inference cap: (1) UltraBERT / DeBERTa encoders (PRI-15), (2) GLM-5.3 / Flash token likelihoods (PRI-13), then (3) heavy 14B-27B QLoRA readers (PRI-14).
 
 - **PRI-13 White-box likelihoods from GLM-5.3 / GLM-5.3-Flash (115 token-level features) and Kimi-K3 features.** The single biggest known gain; quantized, layer-streamed to fit Kaggle GPUs. Check licences first.
 - **PRI-14 Diverse large LoRA/QLoRA readers** (Qwen3.8-27B NF4, Qwen3-14B/8B, Qwen2.5-14B, Llama-3.1-8B). At least 4 readers across 3 backbones, trained per fold, each profiled for runtime.
