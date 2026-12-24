@@ -1,0 +1,89 @@
+source,licence_field,licence_normalised,url,rows_in_full,rows_in_clean,rows_in_panel
+abdullah1afify/ntl-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/abdullah1afify/ntl-generations,13345,9626,466
+abhinavsaipodugu/ntl-proxy-gpt-gemini-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/abhinavsaipodugu/ntl-proxy-gpt-gemini-passages,3519,3519,330
+adisak/kimi-k3-reasoning-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/adisak/kimi-k3-reasoning-passages,0,0,0
+adisak/name-that-llm-generated-passages-18-models,CC BY 4.0,CC BY,https://www.kaggle.com/datasets/adisak/name-that-llm-generated-passages-18-models,92655,92655,0
+adurey/ntl-proxy-gen-20261031,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/adurey/ntl-proxy-gen-20261031,4651,0,0
+aitahmednasser/ntl-kaggle-ai-gen,CC0-1.0,CC0,https://www.kaggle.com/datasets/aitahmednasser/ntl-kaggle-ai-gen,579,0,0
+alessandrolair/ntl-kaggle-benchmarks-generated-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/alessandrolair/ntl-kaggle-benchmarks-generated-passages,3565,3565,46
+alperen5252525/ntl-public-passage-pool-v1,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/alperen5252525/ntl-public-passage-pool-v1,531,531,49
+alperen5252525/ntl-vertex-gemini-proxy-gpt-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/alperen5252525/ntl-vertex-gemini-proxy-gpt-generations,3156,3156,314
+aniruduh9/ntl-hard-supplement,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/aniruduh9/ntl-hard-supplement,466,0,0
+ankiteshtiwari/ntl-blocks-v1,CC0-1.0,CC0,https://www.kaggle.com/datasets/ankiteshtiwari/ntl-blocks-v1,1010,0,0
+aridiosilva2/ntl-claude-api-passages-v2,CC BY 4.0,CC BY,https://www.kaggle.com/datasets/aridiosilva2/ntl-claude-api-passages-v2,91,91,0
+arxitekton/ntl-claude-gen-v1,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/arxitekton/ntl-claude-gen-v1,11368,11368,856
+arxitekton/ntl-claude-gen-v2,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/arxitekton/ntl-claude-gen-v2,3063,3063,216
+asiralabi/ntl-src,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/asiralabi/ntl-src,710,710,0
+aswathvanan/ntl-proxy-passages,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/aswathvanan/ntl-proxy-passages,4135,4135,38
+beroli/ntl-benchmark-c1-generated-panels,CC0-1.0,CC0,https://www.kaggle.com/datasets/beroli/ntl-benchmark-c1-generated-panels,318,0,0
+beroli/ntl-benchmark-c2-generated-panels,CC0-1.0,CC0,https://www.kaggle.com/datasets/beroli/ntl-benchmark-c2-generated-panels,414,0,0
+bingli283/ntl-gen-pilot-v1,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/bingli283/ntl-gen-pilot-v1,1447,1447,15
+c0nn1e/ntl-gemini-37-38-flash-matched-pairs,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/c0nn1e/ntl-gemini-37-38-flash-matched-pairs,6439,6439,208
+carlosoponce/ntl-own-proxy-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/carlosoponce/ntl-own-proxy-passages,929,929,2
+chosunghwan/ntl-gemini-new-prompts,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/chosunghwan/ntl-gemini-new-prompts,1374,1374,2
+coiland1/ntl-newauth-cg,CC0-1.0,CC0,https://www.kaggle.com/datasets/coiland1/ntl-newauth-cg,3236,3236,0
+coltondowning/ntl-panel-completion,CC0,CC0,https://www.kaggle.com/datasets/coltondowning/ntl-panel-completion,152,152,0
+coltondowning/ntl-passages-non-claude-classes,CC0-1.0,CC0,https://www.kaggle.com/datasets/coltondowning/ntl-passages-non-claude-classes,413,413,0
+danielandresmiranda/ntl-openrouter-glm-kimi,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/danielandresmiranda/ntl-openrouter-glm-kimi,1080,1080,22
+darragh1walsh/ntl-kaggle-ai-gen-run-1,CC0-1.0,CC0,https://www.kaggle.com/datasets/darragh1walsh/ntl-kaggle-ai-gen-run-1,7309,2362,39
+davidpiln/ntl-vertex-gemini-gen,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/davidpiln/ntl-vertex-gemini-gen,3955,3955,19
+dedruck/ntl-proxy-gen,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/dedruck/ntl-proxy-gen,2318,2318,200
+dhananjayk2609/ntl-panel-gap-passages-kaggle-benchmarks,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/dhananjayk2609/ntl-panel-gap-passages-kaggle-benchmarks,1828,0,0
+dominicjamil/ntl-pools,CC0-1.0,CC0,https://www.kaggle.com/datasets/dominicjamil/ntl-pools,0,0,0
+dophuchung/ntl-proxy-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/dophuchung/ntl-proxy-generations,912,912,40
+drjcfmd/ntl-generated-v2,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/drjcfmd/ntl-generated-v2,19131,19131,752
+earthmaker/ntl-own-prompt-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/earthmaker/ntl-own-prompt-generations,664,664,0
+elliotthankinson/ntl-exact-gens-v3,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/elliotthankinson/ntl-exact-gens-v3,9828,9828,508
+elliotthankinson/ntl-tells-v4,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/elliotthankinson/ntl-tells-v4,3351,2907,0
+ghazarosbarseghyan91/ntl-host-gpt56-siblings,CC BY 4.0,CC BY,https://www.kaggle.com/datasets/ghazarosbarseghyan91/ntl-host-gpt56-siblings,1151,1151,0
+haileycheng/name-that-llm-same-prompt-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/haileycheng/name-that-llm-same-prompt-passages,858,858,24
+hansamaqht/name-that-llm-glm-extra,CC0-1.0,CC0,https://www.kaggle.com/datasets/hansamaqht/name-that-llm-glm-extra,434,434,0
+harshitkmr/ntl-google-gen-v1,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/harshitkmr/ntl-google-gen-v1,17558,17558,19
+illiadolenko/ntl-generated-corpus-v1,CC0-1.0,CC0,https://www.kaggle.com/datasets/illiadolenko/ntl-generated-corpus-v1,790,790,79
+jadkutbi/ntl-own-proxy-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/jadkutbi/ntl-own-proxy-generations,783,783,73
+kaanefekeles/ntl-claude-api-generations,CC0-1.0,CC0,https://www.kaggle.com/datasets/kaanefekeles/ntl-claude-api-generations,18080,18080,183
+kaplinskiy/ntl-gpt-proxy-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/kaplinskiy/ntl-gpt-proxy-passages,804,804,79
+kenandemirci/ntl-glm-gemini-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/kenandemirci/ntl-glm-gemini-generations,2055,2055,177
+keshavatearth/ntl-gpt-new-prompts-v1,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/keshavatearth/ntl-gpt-new-prompts-v1,490,490,0
+kiffaz210/ntl-glm53-nebius-gens,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/kiffaz210/ntl-glm53-nebius-gens,7040,7040,60
+kilupy/ntl-18-model-corpus,CC BY 4.0 (stated in the dataset README; Kaggle licence field unset),"CC BY (README-stated, unverified)",https://www.kaggle.com/datasets/kilupy/ntl-18-model-corpus,3321,0,0
+kilupy/ntl-claude-family-passages,CC BY 4.0 (stated in the dataset README; Kaggle licence field unset),"CC BY (README-stated, unverified)",https://www.kaggle.com/datasets/kilupy/ntl-claude-family-passages,14144,0,0
+kirderf/ntl-proxy-gens,CC0,CC0,https://www.kaggle.com/datasets/kirderf/ntl-proxy-gens,4412,4412,0
+kirderf/ntl-stage1-proxy,CC0,CC0,https://www.kaggle.com/datasets/kirderf/ntl-stage1-proxy,6972,6972,0
+lucasboesen/ntl-free-proxy-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/lucasboesen/ntl-free-proxy-generations,3422,3422,109
+lxdlxdlxd/ntl-synth-generations-v1,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/lxdlxdlxd/ntl-synth-generations-v1,3782,3782,69
+markbarney/ntl-matched-passages-five-models-1k,CC BY-SA 4.0,CC BY-SA,https://www.kaggle.com/datasets/markbarney/ntl-matched-passages-five-models-1k,12554,12554,0
+mathleteutd/ntl-12-model-proxy-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/mathleteutd/ntl-12-model-proxy-passages,2006,2006,0
+michaelsemenoff/ntl-own-extra-v1,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/michaelsemenoff/ntl-own-extra-v1,2262,2262,194
+michaelsemenoff/ntl-pool-v3,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/michaelsemenoff/ntl-pool-v3,2629,2629,89
+mrralphie/ntl-pool-b2m,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/mrralphie/ntl-pool-b2m,26,26,2
+nimithashreea/ntl-proxy-candidate-generations-20261110,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/nimithashreea/ntl-proxy-candidate-generations-20261110,217,0,0
+nischaydnk/ntl-topic-synthetic-18llms,CC0,CC0,https://www.kaggle.com/datasets/nischaydnk/ntl-topic-synthetic-18llms,2456,2456,0
+nuridudak/ntl-130k-clean-passages,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/nuridudak/ntl-130k-clean-passages,699,699,0
+pardheev/ntl-proxy-extra-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/pardheev/ntl-proxy-extra-passages,2749,2749,32
+parkjinsu1/ntl-kb-proxy-panels,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/parkjinsu1/ntl-kb-proxy-panels,2768,0,0
+philipvallen/ntl-pools,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/philipvallen/ntl-pools,1569,1569,6
+prvsiyan/name-that-llm-claude-paragraphs,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/prvsiyan/name-that-llm-claude-paragraphs,13826,13826,41
+prvsiyan/ntl-own-prompt-generations-v1,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/prvsiyan/ntl-own-prompt-generations-v1,687,687,0
+prvsiyan/prvsiyans-extended-name-that-llm-dataset,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/prvsiyan/prvsiyans-extended-name-that-llm-dataset,4139,4139,1
+prvsiyan/prvsiyans-extended-name-that-llm-dataset,CC BY 4.0,CC BY,https://www.kaggle.com/datasets/prvsiyan/prvsiyans-extended-name-that-llm-dataset,4139,4139,1
+rainycloudss/ntl-free-proxy-fresh-prompts,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/rainycloudss/ntl-free-proxy-fresh-prompts,482,482,23
+seyitkaangunes/ntl-extra-api-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/seyitkaangunes/ntl-extra-api-passages,2080,2080,192
+simonrba/ntl-pool-extra,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/simonrba/ntl-pool-extra,664,664,53
+swaroopmeher/ntl-public-data-sub1020,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/swaroopmeher/ntl-public-data-sub1020,6,6,0
+tadeuhayashida/ntl-claude-fable-5-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/tadeuhayashida/ntl-claude-fable-5-generations,1573,1573,13
+tadeuhayashida/ntl-gen003-claude-panel,CC-BY-SA-4.0,CC BY-SA,https://www.kaggle.com/datasets/tadeuhayashida/ntl-gen003-claude-panel,5865,5865,50
+tamerlanomralinov/ntl-matched-bench-gen-r1,CC0-1.0,CC0,https://www.kaggle.com/datasets/tamerlanomralinov/ntl-matched-bench-gen-r1,50,0,0
+toanplam/ntl-fresh-generation-pilot-nov08,CC0-1.0,CC0,https://www.kaggle.com/datasets/toanplam/ntl-fresh-generation-pilot-nov08,101,0,0
+tongyuexiao/ntl-gemini-flash-37-38-collection,CC BY 4.0,CC BY,https://www.kaggle.com/datasets/tongyuexiao/ntl-gemini-flash-37-38-collection,1044,1044,0
+trnhip/ntl-api-gen,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/trnhip/ntl-api-gen,16319,16319,218
+trnhip/ntl-proxy-gen,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/trnhip/ntl-proxy-gen,1424,1424,2
+vbandaru/ntl-extra-passages-w05,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/vbandaru/ntl-extra-passages-w05,3858,3858,397
+vidhikishorwaghela/ntl-own-proxy-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/vidhikishorwaghela/ntl-own-proxy-generations,1972,1972,0
+willrice/name-that-llm-openrouter-harvest,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/willrice/name-that-llm-openrouter-harvest,9442,9442,907
+ystsuji/ntl-stage1-pool-union-meta,CC BY-SA 4.0,CC BY-SA,https://www.kaggle.com/datasets/ystsuji/ntl-stage1-pool-union-meta,48693,48693,361
+yutoab/ntl-free-proxy-thin-labels,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/yutoab/ntl-free-proxy-thin-labels,2041,2041,0
+zbigniewkirchner/ntl-extra-gpt-passages,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/zbigniewkirchner/ntl-extra-gpt-passages,1740,1740,174
+zeminglii/ntl-own-exact-route-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/zeminglii/ntl-own-exact-route-generations,1876,1309,41
+zitaoxu2002/ntl-proxy-passages-pre-ruling,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/zitaoxu2002/ntl-proxy-passages-pre-ruling,997,997,1
+ziyuzhou1207/ntl-zz-proxy-generations,Attribution 4.0 International (CC BY 4.0),CC BY,https://www.kaggle.com/datasets/ziyuzhou1207/ntl-zz-proxy-generations,950,950,0
