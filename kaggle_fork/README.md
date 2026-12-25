@@ -6,6 +6,7 @@ Base notebook for the Name That LLM hackathon (decision D1 in `docs/BEAT_THE_LEA
 - Our fork: `pbirring/ntl-fork-who-wrote-it` (private), version 1, unchanged source.
 - Files: `ntl_fork_who_wrote_it.ipynb` (source, outputs stripped by Kaggle pull), `kernel-metadata.json` (inputs, GPU, internet off).
 - Why this one and not omerfarukmerey's 0.769 original: areebbb's version re-quantizes Mistral Small 24B at load time because Omer's precomputed NF4 copy is no longer available.
+- Detail docs: [docs/G0_INPUTS.md](docs/G0_INPUTS.md) (every input with last-updated date, size, licence, mirror plan) and [docs/G0_RUN_NOTES.md](docs/G0_RUN_NOTES.md) (stage times, preview run, final result).
 
 ## Reproduction
 
