@@ -35,9 +35,21 @@ Base notebook for the Name That LLM hackathon (decision D1 in `docs/BEAT_THE_LEA
 | harshitakumari256/ntl-atlas-bundle | CC BY-SA 4.0 | share-alike |
 | jinghengwu/ntl-flash-iq3xxs-segs, ntl-glm53-iq3xxs-segs-a/-b | unknown (set on Kaggle) | GLM weights, Z.AI GLM licence applies |
 | takasuh168/qwen38-27b-nf4-name-that-llm | unknown | |
+| Kernel source: estopadilla/ntl-glm-prefix-ab (`kernel_sources`) | Apache 2.0 assumed (Kaggle notebook default; the Kaggle CLI/API exposes no licence field, confirm on the kernel page) | public kernel; outputs: GLM-5.3 and flash features/scores CSV/NPZ/logs (13 MB) and `ntl-bin` (744 MB: segment runner, CUDA 13 libs, patch hash); GLM-5.3 model licence applies |
 | Models: andy2709/kimi-k3-int3-t4 (8 parts), rameshln/ntl-glm53-int4-store, alexchilton/llama-3-1-8b-base, jagatkiran/microsoft-phi-4, mistral-ai/mistral-small-24b, qwen-lm/qwen-3 and qwen2.5 | model licences (Kimi K3, GLM, Llama, MIT, Apache 2.0, Qwen) | see each model card |
 
 Audit notes:
 - No jamesliebel GLM mirrors are used (emptied Nov 30); GLM comes from rameshln INT4 store and jinghengwu originals.
 - Winners must license under CC-BY 4.0/OSI; inputs marked "other"/"unknown" and the share-alike items are the licence risk. Plan item PRI-24 keeps a licence-clean variant as a final pick.
 - Validation claims: the adapters and feature sets here were trained by third parties, some on full train.csv, so no leaderboard-independent validation can be made from this notebook's own scores. Use replay CV on public OOFs, not these adapters.
+
+## Licence risk inputs (audit: PRI-29; none dropped, keep/drop decided before finals)
+
+| Risk | Inputs (exact slugs) |
+|---|---|
+| Share-alike (CC BY-SA 4.0) | nishantdahal/ntl-handwriting-blend; harshitakumari256/ntl-atlas-bundle |
+| No licence stated ("other", no text) | nuridudak/ntl-q14-lora-v4; lightningv08/ntl-olmo2-native24-final-inference-assets |
+| No licence ("unknown") | jinghengwu/ntl-flash-iq3xxs-segs; jinghengwu/ntl-glm53-iq3xxs-segs-a; jinghengwu/ntl-glm53-iq3xxs-segs-b; takasuh168/qwen38-27b-nf4-name-that-llm |
+| Unverified model licences | Kimi K3 (andy2709/kimi-k3-int3-t4); GLM-5.3 (rameshln/ntl-glm53-int4-store); terms not yet read from the model cards |
+
+All inputs remain attached in `kernel-metadata.json`. Licence-clean variant: PRI-24.
