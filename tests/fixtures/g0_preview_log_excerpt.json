@@ -1,0 +1,127 @@
+[
+{
+"time": 10.556762127,
+"data": "Exact public format preview: True\n",
+"stream_name": "stdout"
+},
+{
+"time": 47.410956604,
+"data": "Mean of five prompt folds. Accuracy in %, difference from 0.30 in percentage points.\n",
+"stream_name": "stdout"
+},
+{
+"time": 50.960864066,
+"data": "Verified 40 data, output and model mounts\n",
+"stream_name": "stdout"
+},
+{
+"time": 139.434218166,
+"data": "[bicl     86s]   bicl base Phi3Model layers 40 gpu GiB [12.7, 12.7]\n",
+"stream_name": "stdout"
+},
+{
+"time": 139.636275167,
+"data": "[bicl     86s]   bicl base Phi3Model layers 40 gpu GiB [12.7, 12.7]\n",
+"stream_name": "stdout"
+},
+{
+"time": 166.498075203,
+"data": "[bicl    113s]   bicl bicl_phi4: 160 LoRA pairs merged, 15 clusters in 10 packs, 8284 tokens, load 88 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 166.742578082,
+"data": "[bicl    113s]   bicl bicl_phi4: 160 LoRA pairs merged, 15 clusters in 10 packs, 8284 tokens, load 88 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 179.982933374,
+"data": "[bicl    127s]   bicl bicl_phi4: 53 texts, 53 in clusters of 2+, 8284 tokens at 614 tok/s, 102 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 180.185872106,
+"data": "[bicl    127s]   bicl bicl_phi4: 53 texts, 53 in clusters of 2+, 8284 tokens at 614 tok/s, 102 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 183.840016063,
+"data": "bicl smoke ok: bicl_phi4 accuracy 0.849 on 53 train rows, 131 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 251.017582757,
+"data": "[bicl     67s]   bicl base Qwen3Model layers 40 gpu GiB [12.31, 12.31]\n",
+"stream_name": "stdout"
+},
+{
+"time": 251.220122982,
+"data": "[bicl     67s]   bicl base Qwen3Model layers 40 gpu GiB [12.31, 12.31]\n",
+"stream_name": "stdout"
+},
+{
+"time": 286.882784081,
+"data": "[bicl    102s]   bicl bicl_q14: 280 LoRA pairs merged, 15 clusters in 10 packs, 8300 tokens, load 93 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 287.113519969,
+"data": "[bicl    102s]   bicl bicl_q14: 280 LoRA pairs merged, 15 clusters in 10 packs, 8300 tokens, load 93 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 300.488909916,
+"data": "[bicl    116s]   bicl bicl_q14: 53 texts, 53 in clusters of 2+, 8300 tokens at 610 tok/s, 107 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 300.69029109,
+"data": "[bicl    116s]   bicl bicl_q14: 53 texts, 53 in clusters of 2+, 8300 tokens at 610 tok/s, 107 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 304.196124968,
+"data": "bicl smoke ok: bicl_q14 accuracy 0.887 on 53 train rows, 120 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 566.417113288,
+"data": "[bicl    262s]   bicl base (NF4) MistralModel layers 40 gpu GiB [7.07, 5.82]\n",
+"stream_name": "stdout"
+},
+{
+"time": 566.62186767,
+"data": "[bicl    262s]   bicl base (NF4) MistralModel layers 40 gpu GiB [7.07, 5.82]\n",
+"stream_name": "stdout"
+},
+{
+"time": 645.156024037,
+"data": "[bicl    340s]   bicl bicl_mistral: 280 LoRA pairs merged, 15 clusters in 5 packs, 8431 tokens, load 331 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 645.393164624,
+"data": "[bicl    340s]   bicl bicl_mistral: 280 LoRA pairs merged, 15 clusters in 5 packs, 8431 tokens, load 331 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 668.651481197,
+"data": "[bicl    364s]   bicl bicl_mistral: 53 texts, 53 in clusters of 2+, 8431 tokens at 359 tok/s, 355 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 668.849664664,
+"data": "[bicl    364s]   bicl bicl_mistral: 53 texts, 53 in clusters of 2+, 8431 tokens at 359 tok/s, 355 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 672.42099205,
+"data": "bicl smoke ok: bicl_mistral accuracy 0.887 on 53 train rows, 368 s\n",
+"stream_name": "stdout"
+},
+{
+"time": 680.507940476,
+"data": "Verified rows 3 SHA-256 8ec476c35b6824a1dbb7745ec4bc2308cd40d2d4d758e82ef4e69042159dbed3\n",
+"stream_name": "stdout"
+}
+]
