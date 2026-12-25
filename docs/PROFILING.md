@@ -43,34 +43,42 @@ The preview run (3 visible rows) loads each Bi-Cluster reader and smoke-tests it
 
 Peaks are from the rerun timeline. Model-side GPU memory logged by the notebook (12.7, 12.3 and 7.07/5.82 GiB) is lower than `nvidia-smi` because the latter includes the CUDA context and allocator cache. Notebook total: 689 s in G0, about 750 s in the rerun.
 
-## 9 h budget at about 4,000 hidden rows
+## 9 h budget at 4,000 rows: measured (full stand-in run)
 
-| Stage group | Est. s at 4,000 rows | Basis |
-|---|---|---|
-| bicl_phi4 | 1,106 to 1,122 | load + 156 tokens/text x 4,000 / smoke tok/s |
-| bicl_q14 | 1,120 to 1,138 | same |
-| bicl_mistral | 2,103 to 2,342 | same |
-| **Measured subtotal (3 readers)** | **4,330 to 4,600 (1.2 to 1.3 h)** | extrapolated, not measured at scale |
-| Native Qwen reader (40% of blend), r27 (Qwen3.8 27B NF4), DeBERTa, TF-IDF/SVC prefit unpack | not measured | needs a full run |
-| GLM-5.3 and Flash streamed readers, Kimi-K3 layer-by-layer reader | not measured | needs a full run |
-| Class-LM member, ATLAS, cross review, sibling and typography passes | not measured | needs a full run |
-| **Only hard bound** | **hidden-test rerun finished within 7 h 18 min including queue time** | PR #8 reproduction note (submission 60405465) |
+Source: private kernel `pbirring/ntl-fork-profile`, instrumented fork run end to end on a 4,000-row stand-in test (2xT4, internet off), started 2026-12-25 01:44 UTC. Status COMPLETE, 4,000 rows verified, no member failed. Raw data: `docs/profiles/fork_full4000_timeline.jsonl` (10 s samples), per-stage windows and peaks in `docs/profiles/fork_full4000_stages.json`. Stage windows come from the timestamped stdout tee (+-2 s alignment); peaks are the maximum timeline sample inside each window (RAM is the process tree).
 
-So the fork fits 9 h with at most about 1.7 h of margin, and the three measured readers are only about 1.2 to 1.3 h of that. The other 6 h or so is the GLM, Kimi, r27, native and review stages, which are unmeasured here: their wall times need an instrumented full run (about 9 h of quota, to be approved separately). The smoke throughput includes warm-up on one small batch, so the reader estimates are rough and could be off by tens of percent either way.
+| Stage | Wall s | Wall h | Peak RAM GiB | Peak VRAM GiB (GPU0 / GPU1) | Note |
+|---|---|---|---|---|---|
+| Setup, TF-IDF, Qwen embedding grouping, prefit unpack | 578 | 0.16 | 15.9 | 9.2 / 7.4 | embedding step 504 s |
+| r27 (Qwen3.8 27B NF4 + LoRA) | 2,924 | 0.81 | 14.2 | 9.2 / 7.6 | scored 4,000 rows in 2,901 s; load about 66 s |
+| DeBERTa encode | 163 | 0.05 | 3.4 | 13.8 / 0.0 | |
+| bicl_phi4 | 919 | 0.26 | 22.1 | 14.4 / 14.2 | 772 tok/s, 636,277 tokens, load 83 s |
+| bicl_q14 | 914 | 0.25 | 21.8 | 14.0 / 13.4 | 793 tok/s, load 98 s |
+| bicl_mistral (NF4) | 1,766 | 0.49 | 16.0 | 9.3 / 7.7 | 452 tok/s, load 318 s |
+| Native q8 reader (5 folds) | 3,920 | 1.09 | 14.1 | 9.7 / 9.9 | about 766 s per fold |
+| GLM-5.3 / flash streamed readers (int4 + IQ3) | 5,016 | 1.39 | 21.7 | 12.6 / 12.1 | the largest stage; int4 part alone 1,022 s |
+| Kimi-K3 layer-by-layer reader | 3,603 | 1.00 | 6.2 | 9.9 / 10.1 | 260 texts read |
+| Review passes: sibling and typography 4 s, class-LM 250 s, ATLAS 67 s, cross-family ATLAS and final write 37 s | 358 | 0.10 | 16.6 | 8.8 / 8.8 | |
+| **Total notebook time** | **20,161** | **5.60** | **22.1** | **14.4 / 14.2** | 62% of 9 h; margin 3.4 h |
+
+The three readers measured at scale (phi4 + q14 + mistral) take 3,599 s (1.0 h), against the preview extrapolation of 4,330 to 4,600 s: the preview overestimated them by about 20 to 28%. Mistral's real throughput (452 tok/s) was above the smoke value (323 to 359).
+
+Unmeasured or unresolved: the log gives no split inside the GLM stage between the int4 read, the flash reader and the IQ3 pass beyond the int4 figure above; the stage JSON in the tee is truncated, so those sub-stages are unmeasured. The 4,000 rows are a stand-in, not the hidden test, so text-length and cluster-size mix may differ from the hidden test. Queue time and kernel start-up are not in the 20,161 s (the kernel log ends at 20,171 s); the hidden-test rerun in PR #8 (submission 60405465) finished in 7 h 18 min including queue, which is the only end-to-end bound that includes them.
 
 ### Memory findings (preview run)
 
 - VRAM: Phi-4 and Qwen3-14B peak at 14.2 and 13.9 GiB on a T4 whose capacity is 15 GiB (about 94%). Anything added next to them (a bigger batch, a second model) risks an out-of-memory failure. Mistral NF4 is at 9.0/7.6 GiB.
-- RAM: process-tree peak is 25.8 to 26.0 GiB while the readers load. Kaggle GPU sessions have about 29 GB of RAM (not checked in this run), so this is close to the limit; do not hold extra copies of weights in host memory.
+- RAM: in the preview run the process-tree peak was 25.8 to 26.0 GiB while the readers loaded. In the full run the peak was 22.1 GiB (bicl_phi4), then 21.8 (q14) and 21.7 (GLM). Kaggle GPU sessions have about 29 GB of RAM (not checked in this run), so the margin is about 7 GiB; do not hold extra copies of weights in host memory.
+- Full run VRAM: no out-of-memory retries (r27 and the Qwen embedding step both logged 0 OOM retries / packs halved 0). bicl_phi4 and q14 again sit at 14.0 to 14.4 GiB of 15 GiB.
 
 ### Disk-read waits
 
-Effective load rate (mount size from `docs/G0_INPUTS.md` over load seconds, rerun): Phi-4 29.3 GB / 110 s = 0.27 GB/s; Qwen3-14B about 29.5 GB / 99 s = 0.30 GB/s; Mistral 94.3 GB / 372 s = 0.25 GB/s. That is a floor on the read rate, because load also includes quantization and GPU copies. It is consistent across three models of very different size, which points to input reads as the main cost. If the full run reads about 1 TB of GLM, Kimi and IQ3 segments once at that rate, that is on the order of an hour of waiting (an extrapolation, not a measurement).
+Effective load rate (mount size from `docs/G0_INPUTS.md` over load seconds, rerun): Phi-4 29.3 GB / 110 s = 0.27 GB/s; Qwen3-14B about 29.5 GB / 99 s = 0.30 GB/s; Mistral 94.3 GB / 372 s = 0.25 GB/s. That is a floor on the read rate, because load also includes quantization and GPU copies. It is consistent across three models of very different size, which points to input reads as the main cost. In the full run the timeline's read counter totals about 304 GiB over 20,150 s; the GLM stage averages 50 MiB/s and r27 16 MiB/s by that counter, the other stages under 3 MiB/s. Since mmap reads are not counted, these are lower bounds and do not isolate a disk-wait share of the GLM stage.
 
 The `read_mib` counters in the timeline (about 7.9 GB in total) do not reflect this: the model mounts are not counted by `psutil` block-device counters, and memory-mapped safetensors reads do not appear in `/proc/self/io`. Use the load rate above, not `read_mib_per_s`, to judge input reads. First-read timing of the full input set remains uninstrumented (the mount check only stats files, 3.5 to 4.4 s for 40 mounts).
 
 ## Limits
 
 - The CPU rehearsal exercised the template, not the real models; `char_nb` is a placeholder.
-- No full 9 h run and no GPU session over about 15 minutes was used. GPU time for this PR: one preview run of the instrumented fork, about 0.2 h.
+- GPU time for this PR: one preview run of the instrumented fork (about 0.2 h) and one 4,000-row stand-in run (about 5.6 h of notebook time on 2xT4, started 2026-12-25 01:44 UTC).
 - The Kaggle quota counters do not show whether CPU kernels count; the template kernel is CPU-only.
