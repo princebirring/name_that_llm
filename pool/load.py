@@ -9,7 +9,7 @@ import pandas as pd
 
 from .config import LABELS
 
-COMMON = ["id", "text", "model", "source", "licence_raw", "prompt_key", "prompt_text", "weight",
+COMMON = ["id", "text", "model", "source", "also_in", "licence_raw", "prompt_key", "prompt_text", "weight",
           "gen_reasoning", "flag_near_train_prompt", "flag_kb_proxy", "flag_kb_proxy_after_ruling",
           "flag_gemini37_routing_risk", "flag_regen_name", "claude_replay"]
 
@@ -70,6 +70,7 @@ def load_pool(data_dir: str) -> pd.DataFrame:
         "text": p["text"].astype(str),
         "model": p["model"].astype(str),
         "source": p["source_dataset"].astype(str),
+        "also_in": p["also_in"].fillna("").astype(str) if "also_in" in p else "",
         "licence_raw": p["source_license"].fillna("").astype(str),
         "prompt_key": np.where(canon != "", "pool:" + canon, ""),
         "prompt_text": canon.map(ptext).fillna(""),
@@ -105,6 +106,7 @@ def load_claude(data_dir: str) -> pd.DataFrame:
         "text": c["text"].astype(str),
         "model": c["model"].astype(str),
         "source": CLAUDE_SOURCE,
+        "also_in": "",
         "licence_raw": CLAUDE_LICENCE,
         "prompt_key": "claude24k:" + c["prompt_id"].astype(str),
         "prompt_text": c["prompt"].fillna("").astype(str),
@@ -118,3 +120,25 @@ def load_claude(data_dir: str) -> pd.DataFrame:
         "claude_replay": c["prompt_type"].astype(str).eq("train_prompt_replay"),
     })
     return out[COMMON]
+
+
+def load_origins(path: str) -> pd.DataFrame:
+    """Per-source origin review (pool/origins.csv): decision, origin, evidence, Kaggle-page licence."""
+    o = pd.read_csv(path, keep_default_na=False)
+    assert o["source"].is_unique, "origins.csv must list each source once"
+    return o
+
+
+def source_licences(pool_strings: dict, origins: pd.DataFrame, accept_readme: bool = False) -> dict:
+    """One licence per source. The Kaggle page field is authoritative when it names a known licence;
+    otherwise fall back to the pool string (README-stated licences stay 'unverified')."""
+    kag = dict(zip(origins["source"], origins["kaggle_licence"]))
+    out = {}
+    for src, raws in pool_strings.items():
+        k = normalise_licence(kag.get(src, ""), accept_readme)
+        if k != "unknown":
+            out[src] = k
+            continue
+        cands = sorted({normalise_licence(r, accept_readme) for r in raws})
+        out[src] = cands[0] if len(cands) == 1 else "unknown"
+    return out

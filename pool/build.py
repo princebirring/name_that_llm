@@ -15,8 +15,8 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 from . import filters, load
 from .clusters import assign_clusters, is_prompt_based, select_panel_clusters
-from .config import (CLEAN_LICENCES, KIMI_PANEL_OK, KIMI_WEIGHT_OTHER, KIMI_WEIGHTS, LABELS, OUT_COLUMNS,
-                     PREFIX_CHARS, REASONS)
+from .config import (CLEAN_LICENCES, PANEL_LICENCES, KIMI_PANEL_OK, KIMI_WEIGHT_OTHER, KIMI_WEIGHTS, LABELS, OUT_COLUMNS,
+                     PREFIX_CHARS, REASONS, LEAK_REASONS)
 from .similarity import RefIndex, max_sims
 from .text import norm_key
 
@@ -97,7 +97,19 @@ def run(args) -> dict:
     df = pd.concat([pool, claude], ignore_index=True)
     assert df["id"].is_unique, "row ids must be unique"
     del pool, claude
-    df["licence"] = df["licence_raw"].map(lambda r: load.normalise_licence(r, args.accept_readme_licence))
+    origins = load.load_origins(args.origins)
+    missing = sorted(set(df["source"]) - set(origins["source"]))
+    if missing:  # fail closed: unreviewed sources are removed and listed in licences.csv
+        origins = pd.concat([origins, pd.DataFrame({
+            "source": missing, "kaggle_licence": "", "decision": "remove", "origin": "unreviewed",
+            "origin_class": "unreviewed", "origin_evidence": "source not listed in origins.csv"})], ignore_index=True)
+    pool_strings = df.groupby("source")["licence_raw"].agg(lambda s: sorted(set(s))).to_dict()
+    lic_map = load.source_licences(pool_strings, origins, args.accept_readme_licence)
+    df["licence"] = df["source"].map(lic_map)
+    stats["licence_mismatch"] = {
+        s: [sorted({load.normalise_licence(r) for r in raws}), lic_map[s]] for s, raws in pool_strings.items()
+        if sorted({load.normalise_licence(r, args.accept_readme_licence) for r in raws}) != [lic_map[s]]}
+    stats["multi_licence_strings"] = {s: raws for s, raws in pool_strings.items() if len(raws) > 1}
     kr = df["gen_reasoning"].str.strip().str.lower().replace("", "unknown")
     df["kimi_r"] = np.where(df["model"].eq("kimi-k3") & (kr != "high"), kr, "")  # non-high kimi rows (flagged)
     df["kimi_row"] = df["model"].eq("kimi-k3")
@@ -136,8 +148,9 @@ def run(args) -> dict:
     sims = {"max_train": max_train, "max_prompt": max_prompt, "near_dup_thr": args.near_dup_thr,
             "prompt_thr": args.prompt_thr, "passage_thr": args.passage_thr}
     masks = filters.leak_masks(df, train_keys, train_prefixes, replay_keys, sims)
+    masks.update(filters.origin_masks(df, origins))
     masks.update(filters.fidelity_masks(df, kimi_keep=tuple(args.kimi_keep.split(",")) if args.kimi_keep else None))
-    leak_reason = filters.assign_reasons({k: v for k, v in masks.items() if k in REASONS[:9]}, len(df))
+    leak_reason = filters.assign_reasons({k: v for k, v in masks.items() if k in LEAK_REASONS}, len(df))
     alive = leak_reason == ""
     dup = filters.exact_dup_mask(df, alive)
     masks["exact_dup_pool"] = dup
@@ -168,9 +181,11 @@ def run(args) -> dict:
     kept["weight"] = np.where(kept["kimi_row"], kept["weight"] * kmult, kept["weight"]).astype("float32")
     kept["flags"] = flags_col(kept)
     kept["clean_ok"] = kept["licence"].isin(CLEAN_LICENCES) & ~kept["flag_kb_proxy_after_ruling"]
+    # evaluation-only panel may keep share-alike text; kb-proxy rows after the ruling stay out
+    kept["panel_lic_ok"] = kept["licence"].isin(PANEL_LICENCES) & ~kept["flag_kb_proxy_after_ruling"]
 
     # 6. holdout panel --------------------------------------------------------------
-    panel_ok = kept["clean_ok"] & (~kept["kimi_row"] | kept["kimi_reason"].isin(KIMI_PANEL_OK))  # kimi: high/default only
+    panel_ok = kept["panel_lic_ok"] & (~kept["kimi_row"] | kept["kimi_reason"].isin(KIMI_PANEL_OK))  # kimi: high/default only
     cand = kept[panel_ok & is_prompt_based(kept["prompt_cluster"])]
     chosen = select_panel_clusters(cand[["prompt_cluster", "model", "weight"]], args.panel_clusters, args.panel_per_label)
     in_panel_cluster = kept["prompt_cluster"].isin(set(chosen))
@@ -200,13 +215,19 @@ def run(args) -> dict:
     stats["fold_check"] = {"pool_full": fold_stats(full), "holdout_panel": fold_stats(panel)}
 
     # licences ----------------------------------------------------------------------
-    lic = pd.DataFrame({"source": df["source"], "licence_field": df["licence_raw"], "licence_normalised": df["licence"]})
-    lic = lic.drop_duplicates().sort_values(["source", "licence_field"])
-    kf, kc = full["source"].value_counts(), clean["source"].value_counts()
+    lic = origins.rename(columns={"decision": "origin_decision"}).copy()
     lic["url"] = ["https://www.kaggle.com/datasets/" + s if s.count("/") == 1 else "" for s in lic["source"]]
+    lic["pool_licence_strings"] = lic["source"].map(lambda s: " ; ".join(pool_strings.get(s, [])))
+    lic["licence_normalised"] = lic["source"].map(lic_map).fillna("")
+    lic["rows_in_input"] = lic["source"].map(df["source"].value_counts()).fillna(0).astype(int)
+    kf, kc = full["source"].value_counts(), clean["source"].value_counts()
     lic["rows_in_full"] = lic["source"].map(kf).fillna(0).astype(int)
     lic["rows_in_clean"] = lic["source"].map(kc).fillna(0).astype(int)
     lic["rows_in_panel"] = lic["source"].map(panel["source"].value_counts()).fillna(0).astype(int)
+    lic = lic[["source", "url", "kaggle_licence", "pool_licence_strings", "licence_normalised", "origin_decision",
+               "origin", "origin_evidence", "rows_in_input", "rows_in_full", "rows_in_clean", "rows_in_panel"]]
+    lic = lic.sort_values("source", kind="mergesort")
+    assert lic["source"].is_unique
     lic.to_csv(os.path.join(args.out, "licences.csv"), index=False)
     stats["licences"] = lic
 
@@ -215,6 +236,10 @@ def run(args) -> dict:
                            "pool_clean": typography(clean), "holdout_panel": typography(panel)}
     stats["counts"] = {n: d["model"].value_counts().to_dict() for n, d in outs.items()}
     stats["rows"] = {n: len(d) for n, d in outs.items()}
+    stats["by_licence"] = {n: d["source_license"].value_counts().to_dict() for n, d in outs.items()}
+    stats["min_label"] = {n: [int(d["model"].value_counts().reindex(LABELS).fillna(0).min()),
+                              str(d["model"].value_counts().reindex(LABELS).fillna(0).idxmin())] for n, d in outs.items()}
+    stats["clusters"] = {n: int(d["prompt_cluster"].nunique()) for n, d in outs.items()}
     src_tab = pd.DataFrame({"in": df["source"].value_counts(),
                             "dropped": log["source"].value_counts(),
                             "full": full["source"].value_counts(), "clean": clean["source"].value_counts(),
@@ -285,6 +310,8 @@ def parse(argv=None):
                          "others dropped, e.g. high. Default: keep all, weight by reasoning setting")
     ap.add_argument("--panel-clusters", type=int, default=400)
     ap.add_argument("--panel-per-label", type=int, default=200)
+    ap.add_argument("--origins", default=os.path.join(os.path.dirname(__file__), "origins.csv"),
+                    help="per-source origin review; sources not listed are removed as unconfirmed")
     ap.add_argument("--accept-readme-licence", action="store_true",
                     help="treat 'CC BY 4.0 (stated in README)' rows as CC BY for the clean variant")
     return ap.parse_args(argv)

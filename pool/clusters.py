@@ -58,24 +58,27 @@ def select_panel_clusters(cand: pd.DataFrame, n_clusters: int = 400, per_label: 
     overall = cand.groupby("prompt_cluster")["pct"].mean()
     by_label = cand.groupby(["model", "prompt_cluster"])["pct"].mean()
     counts = cand.groupby(["prompt_cluster", "model"]).size().unstack(fill_value=0)
+    cnt = counts.to_numpy(dtype=float)
+    names = list(counts.index)
+    score = overall.reindex(counts.index).to_numpy()
+    taken = np.zeros(len(names), bool)
+    have = np.zeros(len(names) and cnt.shape[1])
     chosen: list[str] = []
-    have = pd.Series(0, index=counts.columns, dtype=int)
-    chosen_set = set()
-    for label in have.index[np.argsort([counts[l].sum() for l in have.index], kind="stable")]:
-        if label not in by_label.index.get_level_values(0):
-            continue
-        order = by_label[label].reset_index().sort_values(["pct", "prompt_cluster"], ascending=[False, True])
-        for c in order["prompt_cluster"]:
-            if have[label] >= per_label:
-                break
-            if c in chosen_set:
-                continue
-            chosen.append(c)
-            chosen_set.add(c)
-            have = have + counts.loc[c]
+    # greedy: take the cluster that covers the most still-missing rows, favouring host-like clusters
+    while len(chosen) < n_clusters:
+        need = np.maximum(per_label - have, 0)
+        if need.sum() == 0:
+            break
+        gain = np.minimum(cnt, need[None, :]).sum(axis=1) * (0.5 + score)
+        gain[taken] = -1
+        k = int(np.argmax(gain))
+        if gain[k] <= 0:
+            break
+        taken[k] = True
+        have = have + cnt[k]
+        chosen.append(names[k])
     if len(chosen) < n_clusters:
-        rest = overall.drop(index=list(chosen_set)).reset_index()
-        rest.columns = ["prompt_cluster", "pct"]
+        rest = pd.DataFrame({"prompt_cluster": names, "pct": score})[~taken]
         rest = rest.sort_values(["pct", "prompt_cluster"], ascending=[False, True])
         chosen += list(rest["prompt_cluster"].iloc[: n_clusters - len(chosen)])
     return sorted(chosen)

@@ -9,7 +9,10 @@ LABELS = [
 
 MIN_WORDS, MAX_WORDS = 40, 250
 PREFIX_CHARS = 150
-CLEAN_LICENCES = ["CC0", "CC BY", "CC BY-SA", "MIT", "Apache-2.0"]
+# licence-clean = no share-alike, no non-commercial. Anything else (incl. CC BY-SA) is excluded.
+CLEAN_LICENCES = ["CC0", "CC BY", "MIT", "Apache-2.0"]
+# the holdout panel is evaluation-only, so share-alike text is acceptable there
+PANEL_LICENCES = CLEAN_LICENCES + ["CC BY-SA"]
 
 OUT_COLUMNS = ["id", "text", "model", "source", "source_license", "prompt_cluster",
                "weight", "gen_reasoning", "flags"]
@@ -17,6 +20,9 @@ OUT_COLUMNS = ["id", "text", "model", "source", "source_license", "prompt_cluste
 # Reason codes, in precedence order (first match wins).
 REASONS = [
     "unknown_label",
+    "source_proxy",
+    "source_origin_unconfirmed",
+    "dup_of_proxy_source",
     "flag_near_train_prompt",
     "train_regen",
     "claude24k_train_replay",
@@ -40,3 +46,5 @@ REASONS = [
 KIMI_WEIGHTS = {"high": 1.0, "default": 0.5, "off": 0.5}
 KIMI_WEIGHT_OTHER = 0.25  # unknown, blank, low, other, ...
 KIMI_PANEL_OK = ("high", "default")
+
+LEAK_REASONS = REASONS[: REASONS.index("train_passage_sim") + 1]

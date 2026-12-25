@@ -49,7 +49,7 @@ def make_data(root, seed=0):
                  source_file="f.csv", source_license=lic[topic % 4], n_words=70.0, prompt_canon=f"pc{topic}",
                  flag_kb_proxy=False, flag_gemini37_routing_risk=False, flag_near_train_prompt=False,
                  flag_train_prompt_regen=False, flag_kb_proxy_after_ruling=False, gen_reasoning="default",
-                 w=1.0 + (topic % 7) / 10)
+                 also_in="", w=1.0 + (topic % 7) / 10)
         r.update(kw)
         rows.append(r)
     i = 0
@@ -95,7 +95,17 @@ def make_data(root, seed=0):
     special("unknown_lic", passage(rng, vocabs[15]), topic=15, source_license="Custom licence", source_dataset="o/unk")
     special("proxy_after", passage(rng, vocabs[16]), topic=16, flag_kb_proxy_after_ruling=True)
     special("no_prompt", passage(rng, vocabs[17]), prompt_canon="")
+    special("proxy_src", passage(rng, vocabs[18]), topic=18, source_dataset="o/proxy")
+    special("dup_of_proxy", passage(rng, vocabs[19]), topic=19, also_in="o/src3;o/proxy")
+    special("unreviewed", passage(rng, vocabs[22]), topic=22, source_dataset="o/unreviewed")
+    special("agg_none", passage(rng, vocabs[23]), topic=23, source_dataset="o/agg")
+    special("two_lic_strings", passage(rng, vocabs[24]), topic=24, source_license="Attribution 4.0 International (CC BY 4.0)")
     pool = pd.DataFrame(rows)
+    origins = [(f"o/src{k}", "keep", "non_proxy_api", "") for k in range(4)] + [
+        ("o/unk", "keep", "non_proxy_api", ""), ("o/proxy", "remove", "kaggle_benchmarks_proxy", "proxy"),
+        ("o/agg", "remove", "none_stated", "none_stated"), ("kaanefekeles/ntl-claude-api-generations", "keep", "non_proxy_api", "")]
+    pd.DataFrame([dict(source=s, kaggle_licence="", decision=d, origin=o, origin_class=c, origin_evidence="fixture")
+                  for s, d, o, c in origins]).to_csv(os.path.join(root, "origins.csv"), index=False)
     pool.to_parquet(os.path.join(root, "pool", "ntl_open_pool.parquet"))
     pd.DataFrame(prompts).to_parquet(os.path.join(root, "pool", "prompts.parquet"))
     # claude 24k: replay (+ one with same text as a pool row), one new, one already in the pool
@@ -117,7 +127,7 @@ def data(tmp_path_factory):
 
 def run_build(root, out, tmp, seed=42):
     args = build.parse(["--data-dir", root, "--out", str(out), "--report-dir", str(tmp), "--seed", str(seed),
-                        "--jobs", "1", "--panel-clusters", "6", "--panel-per-label", "2"])
+                        "--jobs", "1", "--origins", os.path.join(root, "origins.csv"), "--panel-clusters", "6", "--panel-per-label", "2"])
     return build.run(args)
 
 
@@ -175,7 +185,8 @@ def test_select_panel_clusters_quota_and_determinism():
     ("near_dup", "near_dup_train"), ("flag_near", "flag_near_train_prompt"), ("regen", "train_regen"),
     ("prompt_sim", "train_prompt_sim"), ("unknown_label", "unknown_label"), ("gem_dash", "gemini_emdash"),
     ("gem_paren", "gemini_parens"), ("reroute", "gemini37_reroute"), ("newline", "line_break"),
-    ("markdown", "markdown"), ("refusal", "refusal"), ("short", "length"), ("long", "length"),
+    ("proxy_src", "source_proxy"), ("dup_of_proxy", "dup_of_proxy_source"), ("unreviewed", "source_origin_unconfirmed"),
+    ("agg_none", "source_origin_unconfirmed"), ("markdown", "markdown"), ("refusal", "refusal"), ("short", "length"), ("long", "length"),
 ])
 def test_each_reason(built, name, reason):
     _, sp, _, _, log = built
@@ -232,7 +243,8 @@ def test_variants_and_panel(built):
     assert set(clean["id"]) <= set(full["id"]) and len(clean) < len(full)
     assert sp["unknown_lic"] in set(full["id"]) and sp["unknown_lic"] not in set(clean["id"])
     assert sp["proxy_after"] in set(full["id"]) and sp["proxy_after"] not in set(clean["id"])
-    assert set(clean["source_license"]) <= {"CC0", "CC BY", "CC BY-SA", "MIT", "Apache-2.0"}
+    assert set(clean["source_license"]) <= {"CC0", "CC BY", "MIT", "Apache-2.0"}
+    assert "CC BY-SA" in set(full["source_license"])  # kept in full with its licence column
     assert len(panel) > 0 and panel["model"].nunique() == 18
     for v in (full, clean):
         assert not set(v["id"]) & set(panel["id"])
@@ -250,7 +262,7 @@ def test_fold_check_below_threshold(built):
 
 def test_verify_passes_and_detects_leak(built, tmp_path):
     root, sp, out, _, _ = built
-    assert verify.check(root, str(out), jobs=1) == []
+    assert verify.check(root, str(out), jobs=1, origins_path=os.path.join(root, "origins.csv")) == []
     # inject a train text into a copy of the full pool -> verify must fail
     import shutil
     bad = tmp_path / "bad"
@@ -259,7 +271,7 @@ def test_verify_passes_and_detects_leak(built, tmp_path):
     tr = pd.read_csv(os.path.join(root, "train", "train.csv"))
     full.loc[0, "text"] = tr["text"].iloc[0]
     full.to_parquet(bad / "pool_full.parquet")
-    assert any("pool_full" in e for e in verify.check(root, str(bad), jobs=1))
+    assert any("pool_full" in e for e in verify.check(root, str(bad), jobs=1, origins_path=os.path.join(root, "origins.csv")))
 
 
 def test_determinism_same_seed(data, built, tmp_path):
@@ -288,3 +300,29 @@ def test_unique_ids_qualifies_bare_ids():
     src = pd.Series(["a/x", "a/y", "a/z"])
     out = load.unique_ids(ids, src)
     assert out.is_unique and out.iloc[0] == "ntlop_1"
+
+
+def test_clean_has_no_sharealike_or_noncommercial(built):
+    out = built[2]
+    full, clean, panel = (pd.read_parquet(out / f"{n}.parquet") for n in ("pool_full", "pool_clean", "holdout_panel"))
+    assert not clean["source_license"].str.contains("SA|NC|unknown|unverified", case=False).any()
+    assert (full["source_license"] == "CC BY-SA").any()
+    assert set(panel["source_license"]) <= {"CC0", "CC BY", "MIT", "Apache-2.0", "CC BY-SA"}
+    assert (panel["source_license"] == "CC BY-SA").any()  # evaluation-only panel may hold share-alike text
+
+
+def test_no_rows_from_removed_sources(built):
+    out = built[2]
+    for n in ("pool_full", "pool_clean", "holdout_panel"):
+        src = set(pd.read_parquet(out / f"{n}.parquet")["source"])
+        assert not src & {"o/proxy", "o/unreviewed", "o/agg"}
+
+
+def test_licences_csv_one_row_per_source_with_origin(built):
+    out = built[2]
+    lic = pd.read_csv(out / "licences.csv", keep_default_na=False)
+    assert lic["source"].is_unique
+    assert {"origin", "origin_evidence", "origin_decision", "pool_licence_strings"} <= set(lic.columns)
+    row = lic[lic["source"] == "o/src0"].iloc[0]
+    assert " ; " in row["pool_licence_strings"]  # two licence strings, one row
+    assert lic.loc[lic["source"] == "o/proxy", "rows_in_full"].iloc[0] == 0

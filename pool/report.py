@@ -48,6 +48,19 @@ def write_report(s: dict, report_dir: str, out_dir: str) -> None:
     w(f"- Runtime {rt['total']/60:.1f} min (load {rt['load']/60:.1f}, similarity {rt['similarity']/60:.1f}, "
       f"select + write {rt['select_write']/60:.1f}). Peak RAM: main process {ram['main']:.2f} GB, "
       f"worker processes {ram['workers_total_rss']:.2f} GB resident in total at the end of the similarity pass (jobs={a['jobs']}); sum {ram['upper_bound_sum']:.2f} GB.\n")
+    w("## Revision notes (licence audit, PRI-29 section B)\n")
+    w("| output | before: rows / clusters / min per label | after: rows / clusters / min per label |\n|---|---|---|")
+    before = {"pool_full": (459103, 50256, 5436), "pool_clean": (419554, 49515, 5141), "holdout_panel": (7119, 400, 200)}
+    for k, (r0, c0, m0) in before.items():
+        w(f"| {k} | {r0:,} / {c0:,} / {m0:,} | {s['rows'][k + '.parquet']:,} / {s['clusters'][k + '.parquet']:,} / "
+          f"{s['min_label'][k + '.parquet'][0]:,} |")
+    w("\nChanges: (1) `pool_clean` no longer contains CC BY-SA (was 98,831 rows); share-alike rows stay in `pool_full` and may "
+      "appear in the evaluation-only panel. (2) Sources whose page does not name a non-proxy origin are removed from every "
+      "output (see the origin review below). (3) `licences.csv` has one row per source: the previous version listed "
+      "`prvsiyan/prvsiyans-extended-name-that-llm-dataset` twice because its rows carry two spellings of the same "
+      "licence (4,317 rows `CC BY 4.0`, 266 rows `Attribution 4.0 International (CC BY 4.0)`) and the table was keyed on "
+      "(source, licence string); the two groups share no text and no id, so no row was duplicated. The Kaggle page says "
+      "CC BY 4.0. Panel selection is now a greedy cover that holds the 400-cluster budget.\n")
     w("## Input columns\n")
     w("Open Pool v23 (`ntl_open_pool.parquet`): " + ", ".join(f"`{c}`" for c in s["columns"]["pool"]) + ".\n")
     w("Claude-24k (`claude_generations.parquet`): " + ", ".join(f"`{c}`" for c in s["columns"]["claude"]) + ".\n")
@@ -75,6 +88,35 @@ def write_report(s: dict, report_dir: str, out_dir: str) -> None:
     w("## Per-label counts\n")
     cnt = pd.DataFrame({k: pd.Series(v) for k, v in s["counts"].items()}).reindex(LABELS).fillna(0).astype(int)
     w(md_table(cnt.rename_axis("label")) + "\n")
+    w("### Licences and clusters per output\n")
+    lt = pd.DataFrame({k: pd.Series(v) for k, v in s["by_licence"].items()}).fillna(0).astype(int)
+    w(md_table(lt.rename_axis("licence")) + "\n")
+    mm = pd.DataFrame({"prompt clusters": s["clusters"], "min rows per label": {k: v[0] for k, v in s["min_label"].items()},
+                       "thinnest label": {k: v[1] for k, v in s["min_label"].items()}})
+    w(md_table(mm.rename_axis("output")) + "\n")
+    w("`pool_clean` is licence-clean: CC0, CC BY, MIT or Apache-2.0 only. CC BY-SA and any other share-alike or "
+      "non-commercial licence, unknown licences, README-only licences and post-ruling proxy rows are excluded. "
+      "**The holdout panel is evaluation-only, so it may contain CC BY-SA rows** (never unknown or post-ruling-proxy rows). "
+      "Both variants keep their rows' `source_license`; `pool_full` keeps the share-alike rows.\n")
+    w("### Source origin review (Benchmarks-proxy ruling)\n")
+    w("Staff ruled the Kaggle Benchmarks proxy is not training data. Every source's Kaggle page (title, subtitle, "
+      "description, README) was read; the verdict and the deciding quote per source are in `origins.csv` and "
+      "`licences.csv`. A source is kept only if its page names a non-proxy origin. Sources whose text came from the "
+      "proxy, mixed proxy and other routes, compilations of such sources, pages that state no route, and pages that "
+      "could not be read (403) are removed from `pool_full`, `pool_clean` and the panel. Rows of kept sources that are "
+      "also listed under a proxy source (`also_in`) are removed as `dup_of_proxy_source`. Sources missing from "
+      "`origins.csv` are removed as unconfirmed.\n")
+    lo = s["licences"]
+    rem = lo[lo["origin_decision"] != "keep"][["source", "origin", "rows_in_input"]].sort_values("rows_in_input", ascending=False)
+    w(f"Removed sources: {len(rem)} ({int(rem['rows_in_input'].sum()):,} input rows); kept sources: "
+      f"{int((lo['origin_decision'] == 'keep').sum())}.\n")
+    w(md_table(rem, index=False) + "\n")
+    if s.get("multi_licence_strings"):
+        w("Sources whose rows carry more than one licence string in the pool (one `licences.csv` row each; the Kaggle "
+          "page licence is used): " + "; ".join(f"`{k}` ({' / '.join(v)})" for k, v in s["multi_licence_strings"].items()) + ".\n")
+    if s.get("licence_mismatch"):
+        w("Sources where the Kaggle page licence differs from the pool string: " + "; ".join(
+            f"`{k}` pool {v[0]} -> page {v[1]}" for k, v in s["licence_mismatch"].items()) + ".\n")
     kk = s["kimi_kept"]
     w("### kimi-k3 by reasoning setting\n")
     w(f"Kimi rows kept: full {kk['full']:,}, clean {kk['clean']:,}, panel {kk['panel']:,}. Weights multiply the pool's `w`; "

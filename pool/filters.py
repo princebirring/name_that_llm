@@ -35,6 +35,27 @@ def leak_masks(df: pd.DataFrame, train_keys: set, train_prefixes: set, replay_ke
     return m
 
 
+def origin_masks(df: pd.DataFrame, origins: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Source-level origin review. Sources absent from `origins` count as unconfirmed.
+    `source_proxy`: page says Kaggle Benchmarks proxy (or mixed). `source_origin_unconfirmed`: page names no
+    route, is an aggregator, or is unreadable. `dup_of_proxy_source`: row of a kept source whose text is also
+    listed (`also_in`) under a proxy source."""
+    info = origins.set_index("source")
+    dec = df["source"].map(info["decision"]).fillna("unreviewed")
+    cls = df["source"].map(info["origin_class"]).fillna("")
+    removed = dec != "keep"
+    m = {}
+    m["source_proxy"] = (removed & (cls == "proxy")).to_numpy()
+    m["source_origin_unconfirmed"] = (removed & (cls != "proxy")).to_numpy()
+    proxy_sources = set(info.index[(info["decision"] != "keep") & (info["origin_class"] == "proxy")])
+    if "also_in" in df and proxy_sources:
+        m["dup_of_proxy_source"] = np.fromiter(
+            (bool(a) and not proxy_sources.isdisjoint(a.split(";")) for a in df["also_in"]), bool, len(df))
+    else:
+        m["dup_of_proxy_source"] = np.zeros(len(df), bool)
+    return m
+
+
 def fidelity_masks(df: pd.DataFrame, kimi_keep=None, kimi_unknown=("unknown", "")) -> dict[str, np.ndarray]:
     m = {}
     model = df["model"]
