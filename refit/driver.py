@@ -50,7 +50,7 @@ def run_queue(frame, labels, v1_cmd_base, env, work, out_dir, qno, session="s1")
     for p in (dump, report):
         p.unlink(missing_ok=True)
     frame[["id", "text"]].to_csv(test_csv, index=False)
-    np.savez(logits, ids=frame["id"].astype(str).to_numpy(), labels=np.array(labels), logits=fake_logits(len(frame), labels))
+    np.savez(logits, ids=frame["id"].astype(str).to_numpy().astype("U"), labels=np.array(labels), logits=fake_logits(len(frame), labels))
     cmd = [sys.executable, str(Path(__file__).with_name("dump_wrapper.py")), *v1_cmd_base,
            "--test-csv", str(test_csv), "--final-logits", str(logits), "--report", str(report),
            "--out", str(work / "candidate.parquet"), "--max-cover", MAX_COVER]
@@ -65,7 +65,7 @@ def run_queue(frame, labels, v1_cmd_base, env, work, out_dir, qno, session="s1")
         raise RuntimeError(f"queue {qno}: bad dump {X.shape} for n_selected={n}")
     ids = frame["id"].astype(str).to_numpy()[:n]   # the fork reads order[:n] and our order is the frame order
     out = Path(out_dir) / f"queue_{session}_{qno:03d}.npz"
-    np.savez(out.with_suffix(".tmp.npz"), ids=ids, X=X)
+    np.savez(out.with_suffix(".tmp.npz"), ids=ids.astype("U"), X=X)
     os.replace(out.with_suffix(".tmp.npz"), out)
     return {"queue": qno, "rows": n, "seconds": round(time.time() - t0), "exit": proc.returncode}
 

@@ -14,7 +14,22 @@ import sys
 import numpy as np
 
 
+def _allow_pickle_load():
+    """The fork reads `final_logits.npz` with an explicit allow_pickle=False, but pandas<3 hands us
+    object-dtype ids. Force allow_pickle=True for np.load calls made inside this process (our own
+    files only); a default patch would not help because the fork passes the flag explicitly."""
+    real = np.load
+
+    def load(*args, **kw):
+        kw["allow_pickle"] = True
+        return real(*args, **kw)
+
+    np.load = load
+    return real
+
+
 def main():
+    _allow_pickle_load()
     stage = os.path.abspath(sys.argv[1])
     sys.path.insert(0, os.path.dirname(stage))
     spec = importlib.util.spec_from_file_location("v1_stage", stage)

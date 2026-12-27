@@ -104,3 +104,57 @@ def test_notebook_builder_covers_v1_modules(tmp_path, monkeypatch):
         assert needle in text
     assert "--max-cover" in text
     assert "bicl_worker.py" not in text   # the base readers are not run
+
+
+def test_dump_wrapper_loads_object_ids_with_explicit_allow_pickle_false(tmp_path, monkeypatch):
+    """Regression for PRI-13 session 1: the fork does np.load(..., allow_pickle=False)['ids'] on an
+    object-dtype ids array; the wrapper must make that work and dump the matrix."""
+    import sys
+    from refit import dump_wrapper
+
+    logits = tmp_path / "final_logits.npz"
+    np.savez(logits, ids=np.array(["1", "2"], dtype=object), labels=np.array(["a", "b"]), z=np.zeros((2, 2)))
+    stage = tmp_path / "fake_stage.py"
+    stage.write_text(
+        "import sys, numpy as np\n"
+        "def predict_pb115(*a): raise AssertionError('should be replaced')\n"
+        "def main():\n"
+        "    with np.load(sys.argv[1], allow_pickle=False) as f:\n"
+        "        assert f['ids'].astype(str).tolist() == ['1', '2']\n"
+        "    print(predict_pb115(None, None, np.ones((2, 115)), 3).shape)\n"
+    )
+    dump = tmp_path / "xt.npy"
+    monkeypatch.setenv("REFIT_DUMP", str(dump))
+    real = np.load
+    monkeypatch.setattr(sys, "argv", ["dump_wrapper.py", str(stage), str(logits)])
+    try:
+        dump_wrapper.main()
+    finally:
+        np.load = real
+    assert np.load(dump).shape == (2, 115)
+
+
+def test_run_queue_end_to_end_with_stage_like_fork(tmp_path):
+    """run_queue -> dump_wrapper -> stage that mirrors v1_stage's final-logits check and report."""
+    stage = tmp_path / "fake_stage.py"
+    stage.write_text(
+        "import argparse, json, numpy as np, pandas as pd\n"
+        "def predict_pb115(*a): raise AssertionError\n"
+        "def main():\n"
+        "    ap = argparse.ArgumentParser()\n"
+        "    for k in ('--test-csv','--final-logits','--report','--out','--max-cover'): ap.add_argument(k)\n"
+        "    a = ap.parse_args()\n"
+        "    ids = pd.read_csv(a.test_csv, dtype={'id': str}).id.tolist()\n"
+        "    with np.load(a.final_logits, allow_pickle=False) as f:\n"
+        "        assert f['ids'].astype(str).tolist() == ids\n"
+        "    n = 2\n"
+        "    predict_pb115(None, None, np.ones((n, 115)), 18)\n"
+        "    json.dump({'status': 'paired_complete', 'n_selected': n}, open(a.report, 'w'))\n"
+    )
+    labels = [f"m{i}" for i in range(16)] + ["glm-5.3", "glm-5.3-flash"]
+    frame = pd.DataFrame({"id": ["7", "8", "9"], "text": "t"})
+    import os
+    res = driver.run_queue(frame, labels, [str(stage)], dict(os.environ, PYTHONPATH=os.getcwd()),
+                           tmp_path / "work", tmp_path, 0)
+    assert res["rows"] == 2
+    assert driver.done_ids_in(tmp_path) == {"7", "8"}
