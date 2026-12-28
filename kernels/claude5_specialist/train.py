@@ -31,8 +31,14 @@ OUT = Path(os.environ.get("OUT", "/kaggle/working"))
 OUT.mkdir(parents=True, exist_ok=True)
 
 
+LOGF = OUT / "train_log.txt"
+
+
 def log(*a):
-    print(f"[{time.time() - T0:7.0f}s]", *a, flush=True)
+    line = f"[{time.time() - T0:7.0f}s] " + " ".join(str(x) for x in a)
+    print(line, flush=True)
+    with open(LOGF, "a") as fh:
+        fh.write(line + "\n")
 
 
 import numpy as np
@@ -42,10 +48,12 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 try:
+    import torch_xla
     import torch_xla.core.xla_model as xm
-    DEV = xm.xla_device()
-    mark = xm.mark_step
-except Exception:
+    DEV = torch_xla.device() if hasattr(torch_xla, "device") else xm.xla_device()
+    mark = torch_xla.sync if hasattr(torch_xla, "sync") else xm.mark_step
+except Exception as e:  # CPU fallback (smoke); on TPU this line in the log means torch_xla is missing
+    print("torch_xla unavailable, using CPU:", repr(e), flush=True)
     xm, DEV, mark = None, torch.device("cpu"), (lambda: None)
 log("device", DEV, "group", GROUP, "smoke", SMOKE)
 torch.manual_seed(CFG["seed"]); np.random.seed(CFG["seed"])
@@ -187,6 +195,8 @@ def main():
     log("optimizer steps", steps, "micro bs", mb, "accum", acc, "trainable", sum(p.numel() for p in lora))
     perm = torch.cat([torch.randperm(len(tr)) for _ in range(math.ceil(CFG["epochs"]) + 1)])
     pos, losses, stopped = 0, [], False
+    T_TRAIN = time.time()
+    (OUT / "metrics.json").write_text(json.dumps({"status": "training_started", "cfg": CFG, "steps_planned": steps}, indent=2, default=str))
     for step in range(steps):
         lr_f = min(1.0, (step + 1) / max(1, CFG["warmup"] * steps)) * 0.5 * (1 + math.cos(math.pi * step / steps))
         for g, base in zip(opt.param_groups, (CFG["lr"], CFG["head_lr"])):
@@ -202,11 +212,13 @@ def main():
         opt.step(); opt.zero_grad(set_to_none=True); mark()
         losses.append(float(tot))  # sync once per step
         if step % 10 == 0:
-            log(f"step {step}/{steps} loss {np.mean(losses[-10:]):.4f}")
+            log(f"step {step}/{steps} loss {np.mean(losses[-10:]):.4f} elapsed_train {time.time() - T_TRAIN:.0f}s")
         if time.time() - T0 > CFG["max_train_s"]:
             log("wall guard hit, stopping training at step", step); stopped = True; break
+    torch.save({n: p.detach().cpu() for n, p in model.named_parameters() if p.requires_grad}, OUT / "adapter.pt")  # before scoring
+    log("training done", f"{time.time() - T_TRAIN:.0f}s", "steps", step + 1, "sec/step", f"{(time.time() - T_TRAIN) / (step + 1):.2f}")
     # ---- scoring
-    res = {"cfg": CFG, "steps_done": step + 1, "steps_planned": steps, "stopped_by_guard": stopped,
+    res = {"status": "complete", "cfg": CFG, "train_loop_s": time.time() - T_TRAIN, "steps_done": step + 1, "steps_planned": steps, "stopped_by_guard": stopped,
            "final_loss": float(np.mean(losses[-10:])), "train_s": time.time() - T0}
     lab = {l: i for i, l in enumerate(LABELS)}
     dl = score(model, tok, dev["text"]); res["dev_acc"] = float((dl.argmax(1) == dev["label"].to_numpy()).mean())
@@ -215,7 +227,7 @@ def main():
     pl = score(model, tok, ps["text"]); yp = ps["model"].map(lab).to_numpy()
     res["panel_within_group_ba"] = float(np.mean([(pl.argmax(1)[yp == k] == k).mean() for k in range(len(LABELS)) if (yp == k).any()]))
     res["panel_rows"] = int(len(ps)); log("panel within-group BA", res["panel_within_group_ba"])
-    sc = score(model, tok, train["text"])
+    t_sc = time.time(); sc = score(model, tok, train["text"]); res["score_train_rows_s"] = time.time() - t_sc
     sp = pd.DataFrame(sc, columns=["sp_" + l for l in LABELS]); sp.insert(0, "id", train["id"].astype(str).values)
     sp.to_parquet(OUT / "sp_scores_train.parquet", index=False)
     pd.DataFrame(pl, columns=["sp_" + l for l in LABELS]).assign(id=ps["id"].values, model=ps["model"].values).to_parquet(OUT / "sp_scores_panel.parquet", index=False)
@@ -223,10 +235,15 @@ def main():
     ytr = train.loc[inb, "model"].map(lab).to_numpy()
     res["train_within_group_ba_specialist_alone"] = float(np.mean([(sc[inb.to_numpy()].argmax(1)[ytr == k] == k).mean() for k in range(len(LABELS))]))
     res["score_s"] = time.time() - T0
-    torch.save({n: p.detach().cpu() for n, p in model.named_parameters() if p.requires_grad}, OUT / "adapter.pt")
     (OUT / "metrics.json").write_text(json.dumps(res, indent=2, default=str))
     log("done", json.dumps({k: v for k, v in res.items() if k != "cfg"}))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BaseException as e:  # leave a readable failure record for the close-out
+        import traceback
+        log("FAILED", repr(e)); log(traceback.format_exc())
+        (OUT / "metrics.json").write_text(json.dumps({"status": "failed", "error": repr(e)}, indent=2))
+        raise
