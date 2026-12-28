@@ -1,4 +1,16 @@
 __pycache__/
 .pytest_cache/
+# Data & model weights
+data/
+*.parquet
+*.csv
+*.pt
+*.bin
+*.model
+
+# Python & Jupyter cache
+*.py[cod]
+.ipynb_checkpoints/
+.env
 data/
 *.parquet
