@@ -27,10 +27,10 @@ Discussion links: "D767293" means `https://www.kaggle.com/competitions/name-that
 6. **Honest odds, zero budget [I].**
    - Fork reproduced at ≥ 0.765 public: ~80% (unchanged).
    - ≥ 0.78: ~30%.
-   - ≥ 0.80 private: ~7–10% (one account; somewhat higher with the two-account team quota, D8).
+   - ≥ 0.80 private: ~7–10%.
    - Prize range (≥ ~0.835): ≤ 1%.
 
-   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. Prince first decided to stay solo (D6), then on 2026-12-28 formed one Kaggle team with Vivek, "THE LLMINATI" (D8). That doubles the free quota.
+   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. Prince first decided to stay solo (D6), then on 2026-12-28 formed one Kaggle team with Vivek, "THE LLMINATI" (D8). All runs and submissions stay on Prince's account and quota (D9).
 
 ---
 
@@ -178,7 +178,7 @@ Whether scoring reruns of a submission count against the weekly GPU quota is **u
 
 ### 4.2 Allocation to Jan 13 (3 weeks; per Kaggle account unless stated)
 
-Since 2026-12-28, Prince's and Vivek's accounts as one team (D8): about 60 T4-h and 40 TPU-h per week together, so roughly 150 T4-h and 100 TPU-h to Jan 13 [I]. The 80% stop rule applies per account. The weekly split per account is tracked in Linear PRI-28.
+Prince's account only (D5, D9): ~90–100 T4-h and ~60–70 TPU-h to Jan 13 [I]. Nothing runs on Vivek's account, even though he is on the team. The weekly split per account is tracked in Linear PRI-28.
 
 | Workload | Where | Hours | Tag |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Since 2026-12-28, Prince's and Vivek's accounts as one team (D8): about 60 T4-h 
 | Data pool build (PRI-12) | M2 or Kaggle CPU | 2–6 CPU-h, no quota | I |
 | **GPU total** | | **~70–100 T4-h + 25–45 TPU-h** | I |
 
-With one account this fits only if rehearsals are trimmed to 2 before integration. With the team quota (D8) it fits with 3 rehearsals and parallel specialist training [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
+With one account this fits only if rehearsals are trimmed to 2 before integration [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
 
 ### 4.3 What compute cannot fix [I]
 
@@ -238,7 +238,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | Public inputs deleted or emptied before we submit (refused at submit) | Med [R] | Mirror small inputs now; for big builds, keep a fallback variant that skips the stage |
 | Disk I/O variance pushes the run over 9 h | High [R: 20–264 MB/s] | Time guards per stage; 7.5 h wall-clock guard that skips optional late stages (step 4); target ≤ 8 h on slow sessions |
 | Public/private shake-up (different class mix, SE ~0.01) | High [V/R] | Select on replay CV + panel, not public LB |
-| Free Kaggle quota too small | Low since the D8 team (two accounts) [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
+| Free Kaggle quota too small (one account, D5 and D9) | Med-high [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
 | Holdout panel misleads (community text ≠ host text) | Med [R] | Panel is a veto only; replay CV leads |
 | Staff rule against CC BY-SA, non-commercial or post-ruling proxy rows | Low-med [V open question] | Licence-clean variant ready from PRI-12 |
 | Bots cannot submit or accept rules on Kaggle | Certain [I] | Prince/Vivek accounts submit; bots prepare notebooks |
@@ -255,9 +255,10 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | D2 | Budget | **Zero.** No money at all |
 | D3 | Paid API generation | **No** |
 | D4 | Rented GPUs, paid Colab, paid services | **No** |
-| D5 | Kaggle accounts | **Prince's account only** (until D8), for testing and submissions (~30 T4-h + 20 TPU-h per week, 5 submissions/day). Second MacBook skipped |
+| D5 | Kaggle accounts | **Prince's account only** (confirmed by D9), for testing and submissions (~30 T4-h + 20 TPU-h per week, 5 submissions/day). Second MacBook skipped |
 | D6 | Team merger | **No: we stay solo** (2026-12-24). **Superseded by D8** |
-| D8 | Form one Kaggle team with Vivek (2026-12-28) | **Yes.** Team "THE LLMINATI" formed 2026-12-28. Vivek's quota (about 30 T4-h + 20 TPU-h per week) goes first to specialist training (PRI-16, with the Claude group pilot first), then to rehearsals. Submissions are 5 per day per team. Vivek's account may run our private notebooks and datasets |
+| D8 | Form one Kaggle team with Vivek (2026-12-28) | **Yes.** Team "THE LLMINATI" formed 2026-12-28. Submissions are 5 per day per team |
+| D9 | Use of Vivek's Kaggle account (2026-12-28) | **None.** No kernels, sessions, pilots or submissions run on Vivek's account, and we do not ask him to run our notebooks. All compute stays on Prince's weekly quota (PRI-28) |
 | D7 | Encoder work | **Off the critical path** (Vivek agreed, review 2026-12-26). One zero-cost check: run the trained UltraBERT-380M 5-fold bundle (< 3 min on T4) in PRI-9 replay CV, only as a within-family tie-breaker for Claude, GPT and Gemini siblings. Keep it only if it passes the acceptance rule in §5 |
 
 **Still open:** none.
@@ -303,4 +304,4 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
   - Step 6 specialists must replace a slow reader or act as top-2 rerankers.
   - D8 is new: Vivek proposes forming one team with Prince for 2× quota. Prince decides before Jan 6.
   - The PRI-12 pool is now 259k full / 199k licence-clean rows after the licence audit (PR #7).
-- **Rev 6 (2026-12-28):** D8 decided by Prince, and the team was formed with Vivek ("THE LLMINATI"); this supersedes D6. Compute (§4.2) is now a two-account budget. G2 becomes a team score and risk review.
+- **Rev 6 (2026-12-28):** D8 decided by Prince, and the team was formed with Vivek ("THE LLMINATI"); this supersedes D6. D9: nothing runs on Vivek's account, so compute (§4.2) stays a single-account budget. G2 becomes a team score and risk review.
