@@ -78,6 +78,8 @@ print(json.dumps(_log, indent=1))
 
 
 def main():
+    session = sys.argv[1] if len(sys.argv) > 1 else "s1"
+    out_path = Path(sys.argv[2]) if len(sys.argv) > 2 else OUT
     nb = json.loads(FORK.read_text())
     cells = nb["cells"]
     code = []
@@ -97,16 +99,16 @@ def main():
         if not c.lstrip().startswith("%%"):
             ast.parse(re.sub(r"^%.*$", "", c, flags=re.M))
     head = ("N_POOL, N_PANEL = 10000, 2000     # approved plan; change only with a PRI-13 comment\n"
-            "SESSION, MAX_QUEUES, STOP_AFTER_S = 's1', 4, 7.5 * 3600\n")
+            "SESSION, MAX_QUEUES, STOP_AFTER_S = %r, 4, 7.5 * 3600\n" % session)
     ref_files = {p.name: p.read_text() for p in sorted((ROOT / "refit").glob("*.py"))}
     stage = ("import json, pathlib\nfor _n, _t in json.loads(%r).items():\n"
              "    pathlib.Path('/kaggle/working/refit_code/refit').mkdir(parents=True, exist_ok=True)\n"
              "    pathlib.Path('/kaggle/working/refit_code/refit', _n).write_text(_t)\n") % json.dumps(ref_files)
     out_cells = [{"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s.splitlines(True)}
                  for s in [FIRST + head, stage, *code]]
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps({"cells": out_cells, "metadata": nb.get("metadata", {}), "nbformat": 4, "nbformat_minor": 5}))
-    print("wrote", OUT, len(out_cells), "cells")
+    out_path.parent.mkdir(exist_ok=True)
+    out_path.write_text(json.dumps({"cells": out_cells, "metadata": nb.get("metadata", {}), "nbformat": 4, "nbformat_minor": 5}))
+    print("wrote", out_path, len(out_cells), "cells")
 
 
 if __name__ == "__main__":
