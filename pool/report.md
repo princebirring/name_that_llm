@@ -470,4 +470,4 @@ All fold maxima < 0.3: **True**.
 ## Notes
 
 - `text` is stored as in the source; matching uses NFKC + casefold + alnum-only normalisation.
-- Licences: see `licences.csv`. `clean` = CC0 / CC BY / CC BY-SA / MIT / Apache-2.0 and not `flag_kb_proxy_after_ruling`; unknown or README-only licences are excluded from clean.
+- Licences: see `licences.csv`. `clean` = CC0 / CC BY / MIT / Apache-2.0 (no CC BY-SA or other share-alike) and not `flag_kb_proxy_after_ruling`; unknown or README-only licences are excluded from clean.

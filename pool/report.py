@@ -144,7 +144,7 @@ def write_report(s: dict, report_dir: str, out_dir: str) -> None:
     w(f"All fold maxima < {a['passage_thr']}: **{ok}**.\n")
     w("## Notes\n")
     w("- `text` is stored as in the source; matching uses NFKC + casefold + alnum-only normalisation.")
-    w("- Licences: see `licences.csv`. `clean` = CC0 / CC BY / CC BY-SA / MIT / Apache-2.0 and not "
+    w("- Licences: see `licences.csv`. `clean` = CC0 / CC BY / MIT / Apache-2.0 (no CC BY-SA or other share-alike) and not "
       "`flag_kb_proxy_after_ruling`; unknown or README-only licences are excluded from clean.")
     with open(os.path.join(report_dir, "report.md"), "w") as f:
         f.write("\n".join(L) + "\n")
