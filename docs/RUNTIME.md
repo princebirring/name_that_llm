@@ -26,7 +26,7 @@ Kimi in the same log: read wait 3 s, dequantisation 3,027 s of about 3,500 s. Bo
 
 ## Startup and queue
 
-`kaggle kernels push` at 17:19:36 UTC; `lastRunTime` 17:19:43 and status RUNNING on the first check. The CLI exposes no separate queue or boot timestamps; the kernel log's first line is at 7.7 s. Queue plus start-up is seconds on this account, and is not a lever.
+`kaggle kernels push` at 17:19:36 UTC; `lastRunTime` 17:19:43 and status RUNNING on the first check. The CLI exposes no separate queue or boot timestamps; the kernel log's first line is at 7.7 s. Queue plus start-up is seconds on Kaggle, and is not a lever.
 
 ## Skipped, and why
 
@@ -42,7 +42,7 @@ No model logic or output-affecting code changed (patches only add log lines and 
 
 ## Timing run
 
-Kernel `pbirring/ntl-fork-profile` version 3, started 2026-12-25 17:19 UTC, status COMPLETE. It ran in W0, so it does not count against W1 quota. Files fetched with `kaggle kernels output --file-pattern` (tlog.jsonl, report.json, submission.parquet) and summarised with `tools/tlog_report.py`.
+Kernel `pbirring/ntl-fork-profile` version 3, started 2026-12-25 17:19 UTC, status COMPLETE. It ran in the first quota window, so it does not use the team's quota for the next window. Files fetched with `kaggle kernels output --file-pattern` (tlog.jsonl, report.json, submission.parquet) and summarised with `tools/tlog_report.py`.
 
 | Part | PR #11 run (s) | v3 timing run (s) |
 |---|---|---|
