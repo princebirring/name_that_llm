@@ -13,9 +13,9 @@
 | `DROP_KIMI` | `False` | `True` sets `USE_KIMI = False`: the fork's own disabled path (no Kimi vote, no Kimi GLM-reference cache) |
 | `REFIT_HEAD_DIR` | `""` | folder with the head dataset; empty = search `/kaggle/input` |
 
-## The head dataset (you upload it)
+## The head dataset
 
-Kaggle dataset `pbirring/ntl-refit-head` (private; the slug is a placeholder, change it in `kernel-metadata.json` and `REFIT_HEAD_DIR` candidates in `refit_head_rt.py` if you use another):
+Kaggle dataset `pbirring/ntl-refit-head` (private; the slug is set in `kernel-metadata.json` and in the mount candidates of `refit_head_rt.py`; export contract in `docs/REFIT_HEAD_DATASET.md`):
 
 | File | Content |
 |---|---|
@@ -28,7 +28,7 @@ Build it from the refit session outputs (`queue_*.npz` of PR #13, plus its `rows
 python tools/build_head_dataset.py --queues <session1 out> <session2 out> --rows-meta rows_meta.csv --train-csv train.csv --out refit_head_dataset/
 ```
 
-Design choice to confirm with Drax: the 2,000 `panel` rows (evaluation holdout, never fitted on in PR #13) are excluded by default, so "all rows the refit sessions produced" means all pool rows. `--include-panel` adds them.
+Panel rows: the 2,000 `panel` rows (evaluation holdout, never fitted on in PR #13) are excluded, so "all rows the refit sessions produced" means all pool rows. `--include-panel` exists but is not used for the first submission.
 
 How it trains: `refit_head_rt.predict_with_fallback` calls the fork's own `predict_pb115` (LR C=0.025, 3 LightGBM seeds, 0.55/0.45) on the 2,699 train rows stacked with the pool rows. No hyperparameter is re-implemented, so this is exactly candidate B of the PR #13 replay (train + pool) and only the training set differs. A training step from rows is used instead of pickled weights so the head cannot break on a scikit-learn/LightGBM version difference between the refit sessions and this kernel.
 
@@ -48,4 +48,4 @@ Not tested offline (needs the GPU run): the full 5.6 h pipeline; this kernel has
 ```
 ~/tools/kaggle-venv/bin/kaggle kernels push -p kaggle_refit_submit
 ```
-after the dataset exists. Not pushed by this PR.
+once the dataset exists. This PR does not push or run the kernel.
