@@ -27,10 +27,10 @@ Discussion links: "D767293" means `https://www.kaggle.com/competitions/name-that
 6. **Honest odds, zero budget [I].**
    - Fork reproduced at ≥ 0.765 public: ~80% (unchanged).
    - ≥ 0.78: ~30%.
-   - ≥ 0.80 private: ~7–10% solo.
+   - ≥ 0.80 private: ~7–10% (one account; somewhat higher with the two-account team quota, D8).
    - Prize range (≥ ~0.835): ≤ 1%.
 
-   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. Prince decided on 2026-12-24 to stay solo (D6). Vivek's review reopens it as D8 (team with Vivek for 2× quota), which must be decided before Jan 6.
+   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. Prince first decided to stay solo (D6), then on 2026-12-28 formed one Kaggle team with Vivek, "THE LLMINATI" (D8). That doubles the free quota.
 
 ---
 
@@ -178,7 +178,7 @@ Whether scoring reruns of a submission count against the weekly GPU quota is **u
 
 ### 4.2 Allocation to Jan 13 (3 weeks; per Kaggle account unless stated)
 
-Prince's account only (D5): ~90–100 T4-h and ~60–70 TPU-h to Jan 13 [I]. The weekly split is tracked in Linear PRI-28.
+Since 2026-12-28, Prince's and Vivek's accounts as one team (D8): about 60 T4-h and 40 TPU-h per week together, so roughly 150 T4-h and 100 TPU-h to Jan 13 [I]. The 80% stop rule applies per account. The weekly split per account is tracked in Linear PRI-28.
 
 | Workload | Where | Hours | Tag |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Prince's account only (D5): ~90–100 T4-h and ~60–70 TPU-h to Jan 13 [I]. The
 | Data pool build (PRI-12) | M2 or Kaggle CPU | 2–6 CPU-h, no quota | I |
 | **GPU total** | | **~70–100 T4-h + 25–45 TPU-h** | I |
 
-With one account this fits only if rehearsals are trimmed to 2 before integration [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
+With one account this fits only if rehearsals are trimmed to 2 before integration. With the team quota (D8) it fits with 3 rehearsals and parallel specialist training [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
 
 ### 4.3 What compute cannot fix [I]
 
@@ -217,7 +217,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | 4 | **Runtime engineering.** First test: drop or replace Kimi-K3, which PRI-11 measured at 3,603 s for 260 rows (Vivek review). Then Kaggle Models mounts, /tmp copies, and dropping members with about 0 marginal gain, to free 1–2 h. Add a 7.5 h wall-clock guard and a missing-mount fallback in the harness runner, so slow disks or a deleted community mount skip optional late stages instead of hitting 9 h | Dec 29–Jan 4 | Gamora; Groot | +0.003 to +0.010 (Kimi on more rows; GLM full coverage) | < 45 min freed | 5, 6 |
 | 5 | **Likelihood fusion refit on more rows** (10–20k pool rows at the test-time builds, Kaggle T4) | Dec 31–Jan 6 | Gamora; Groot (quota) | +0.002 to +0.012 | Paired wins < 60% | 4, 6 |
 | 6 | **Sibling specialists** (Claude 5-way, GPT 5-way, Gemini 4-way, GLM/Fable) on the filtered pool, trained on TPU v5e-8; **swap in, do not add**: each specialist either replaces a slow reader (e.g. bicl_mistral, 29 min) or acts only as a top-2 sibling reranker, never as another 18-class head (Vivek review) | Dec 30–Jan 8 | Gamora | +0.000 to +0.020, very uncertain | Within-family panel gain < +2 pts, or stack gain < +0.003 | 4, 5 |
-| 7 | **G2 solo score and risk review** (Jan 6 12:00 UTC; no merger, D6) | Jan 5–6 | Drax; Rocket verifies; Prince informed via Star Lord | Protects the score: decides which stages stay for the final week | — | — |
+| 7 | **G2 team score and risk review** (Jan 6 12:00 UTC; team with Vivek, D8) | Jan 5–6 | Drax; Rocket verifies; Prince informed via Star Lord | Protects the score: decides which stages stay for the final week | — | — |
 | 8 | Integration, 3 full dry runs ≤ 8 h, choose 2 finals (best + different-lineage) | Jan 9–13 | Gamora; Rocket verifies | Protects the score | Any dry run > 8.5 h: drop the last stage | — |
 
 **Cumulative expectation [I].** Base 0.765 (fork) + 0.005 (runtime) + 0.006 (fusion) + 0.007 (specialists) ≈ **0.783 central, range 0.765–0.80**. ≥ 0.80 now needs every step at its upper bound.
@@ -225,7 +225,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 **Gates.**
 - G0, Dec 28: fork reproduced at ≥ 0.760.
 - G1, Jan 2: harness trusted and pool and panel frozen.
-- G2, Jan 6: solo score and risk review (no merger, D6).
+- G2, Jan 6: team score and risk review (team with Vivek formed 2026-12-28, D8).
 - G3, Jan 12: dry run ≤ 8 h.
 - Freeze: Jan 13 23:59 UTC.
 
@@ -238,7 +238,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | Public inputs deleted or emptied before we submit (refused at submit) | Med [R] | Mirror small inputs now; for big builds, keep a fallback variant that skips the stage |
 | Disk I/O variance pushes the run over 9 h | High [R: 20–264 MB/s] | Time guards per stage; 7.5 h wall-clock guard that skips optional late stages (step 4); target ≤ 8 h on slow sessions |
 | Public/private shake-up (different class mix, SE ~0.01) | High [V/R] | Select on replay CV + panel, not public LB |
-| Free Kaggle quota too small (one account, D5) | Med-high [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
+| Free Kaggle quota too small | Low since the D8 team (two accounts) [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
 | Holdout panel misleads (community text ≠ host text) | Med [R] | Panel is a veto only; replay CV leads |
 | Staff rule against CC BY-SA, non-commercial or post-ruling proxy rows | Low-med [V open question] | Licence-clean variant ready from PRI-12 |
 | Bots cannot submit or accept rules on Kaggle | Certain [I] | Prince/Vivek accounts submit; bots prepare notebooks |
@@ -255,15 +255,12 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | D2 | Budget | **Zero.** No money at all |
 | D3 | Paid API generation | **No** |
 | D4 | Rented GPUs, paid Colab, paid services | **No** |
-| D5 | Kaggle accounts | **Prince's account only**, for testing and submissions (~30 T4-h + 20 TPU-h per week, 5 submissions/day). Second MacBook skipped |
-| D6 | Team merger | **No: we stay solo.** G2 on Jan 6 becomes a solo score and risk review only. **Reopened by Vivek's review (2026-12-26), see D8** |
+| D5 | Kaggle accounts | **Prince's account only** (until D8), for testing and submissions (~30 T4-h + 20 TPU-h per week, 5 submissions/day). Second MacBook skipped |
+| D6 | Team merger | **No: we stay solo** (2026-12-24). **Superseded by D8** |
+| D8 | Form one Kaggle team with Vivek (2026-12-28) | **Yes.** Team "THE LLMINATI" formed 2026-12-28. Vivek's quota (about 30 T4-h + 20 TPU-h per week) goes first to specialist training (PRI-16, with the Claude group pilot first), then to rehearsals. Submissions are 5 per day per team. Vivek's account may run our private notebooks and datasets |
 | D7 | Encoder work | **Off the critical path** (Vivek agreed, review 2026-12-26). One zero-cost check: run the trained UltraBERT-380M 5-fold bundle (< 3 min on T4) in PRI-9 replay CV, only as a within-family tie-breaker for Claude, GPT and Gemini siblings. Keep it only if it passes the acceptance rule in §5 |
 
-**Still open:**
-
-| # | Decision | Recommendation |
-|---|---|---|
-| D8 | Should Prince and Vivek form one Kaggle team? (Vivek's review proposal) | This decision is Prince's; it must be made before team mergers close on **Jan 6**. **For:** quota doubles to about 60 T4-h + 40 TPU-h per week, there are 2 accounts for parallel rehearsals, and submissions are still capped per team. If Vivek runs or shares our private notebooks or data, being on the team also keeps us inside Kaggle's usual ban on private sharing outside a team [I: standard Kaggle rule; check the competition rules text]. **Against:** the prize and any medal are shared, and two people must coordinate the final 2 picks. Vivek cited §3.5.d as allowing it; I have not read that clause [U]. Recommendation: say yes if Vivek will run experiments on his own account. If he only reviews, solo is fine |
+**Still open:** none.
 
 **Bots can do alone:** everything in §5 except Kaggle submissions, which go through Prince's account.
 
@@ -306,3 +303,4 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
   - Step 6 specialists must replace a slow reader or act as top-2 rerankers.
   - D8 is new: Vivek proposes forming one team with Prince for 2× quota. Prince decides before Jan 6.
   - The PRI-12 pool is now 259k full / 199k licence-clean rows after the licence audit (PR #7).
+- **Rev 6 (2026-12-28):** D8 decided by Prince, and the team was formed with Vivek ("THE LLMINATI"); this supersedes D6. Compute (§4.2) is now a two-account budget. G2 becomes a team score and risk review.
