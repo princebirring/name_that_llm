@@ -4,5 +4,7 @@
 
 - Rows: 10,000 `pool_clean` rows (balanced over 18 labels, whole prompt clusters, seed 13) then 2,000 panel rows (seed 14, evaluation only). Selected inside the kernel from the private `pbirring/ntl-pri12-pool` mount; no text is committed.
 - Session knobs in the first cell: `SESSION`, `MAX_QUEUES` (4), `STOP_AFTER_S`. A later session lists the earlier session's output kernel in `kernel_sources` so rows already read are skipped.
-- Not yet run on Kaggle. First queue of session 1 doubles as the smoke test of the wrapper (`refit/dump_wrapper.py` runs the fork's `v1_stage.main()` with only the head fit replaced by a dump).
+- Session 1 (kernel `pbirring/ntl-refit-features`) read 4,439 pool rows in 4 queues; `refit/dump_wrapper.py` runs the fork's `v1_stage.main()` with only the head fit replaced by a dump. Each stage ends with an `entropy_ref out of reach` error after the dump is written; this is expected because the base logits are placeholders. Result: `docs/refit_session1_result.json`.
+- Session 2 uses `kaggle_refit_s2/` (kernel `pbirring/ntl-refit-features-s2`, `SESSION='s2'`), which lists the session 1 kernel in `kernel_sources` so rows already read are skipped. Rebuild with `python tools/build_refit_notebook.py s2 kaggle_refit_s2/ntl_refit_features_s2.ipynb`.
+- GPU hours come from the team's Kaggle quota and are logged on PRI-28.
 - Offline afterwards: `scripts/refit_evaluate.py` (head refit, replay compare with 100 seeds, panel, kill rule).
