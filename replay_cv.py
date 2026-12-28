@@ -116,6 +116,7 @@ def iter_replay_samples(oof, fold_sets, regime, seeds=range(30), alpha=2.0, labe
 def replay(candidate, oof, fold_sets, regime="default", seeds=range(30), alpha=2.0, label_col="y"):
     """Run candidate end-to-end on every replay sample. Returns a per-row frame:
     seed, fold, id/prompt_id/y, yhat, is_pub (for pooled / per-fold / public / private BA)."""
+    _require(oof, ["id", "prompt_id", label_col], "replay (oof)")
     parts = []
     for seed, f, fit_df, sample, is_pub in iter_replay_samples(oof, fold_sets, regime, seeds, alpha, label_col):
         yhat = np.asarray(candidate(sample, fit_df))
@@ -149,13 +150,22 @@ def summarize(res):
 
 
 # ---------------------------------------------------------------- paired comparison
+def _require(df, cols, what):
+    missing = [c for c in cols if c not in df.columns]
+    if missing:
+        raise ValueError(f"{what}: missing required column(s) {missing}; found {list(df.columns)}")
+
+
 def _weighted_ba(y, yhat, w):
     cls = np.unique(y[w > 0])
     return float(np.mean([w[(y == c) & (yhat == c)].sum() / w[y == c].sum() for c in cls]))
 
 
-def prompt_bootstrap_ci(res_a, res_b, n_boot=200, seed=0):
+def prompt_bootstrap_ci(res_a, res_b, n_boot=1000, seed=0):
     """95% CI of mean paired dBA (b - a) resampling prompts (the unit of independence)."""
+    need = ["seed", "fold", "id", "prompt_id", "y", "yhat"]
+    _require(res_a, need, "prompt_bootstrap_ci (res_a)")
+    _require(res_b, need, "prompt_bootstrap_ci (res_b)")
     a = res_a.sort_values(["seed", "fold", "id"]).reset_index(drop=True)
     b = res_b.sort_values(["seed", "fold", "id"]).reset_index(drop=True)
     assert (a[["seed", "id"]].values == b[["seed", "id"]].values).all(), "samples are not paired"
@@ -171,7 +181,7 @@ def prompt_bootstrap_ci(res_a, res_b, n_boot=200, seed=0):
     return tuple(np.percentile(out, [2.5, 97.5]))
 
 
-def compare(cand_a, cand_b, oof, fold_sets, regime="default", seeds=range(30), alpha=2.0, n_boot=200):
+def compare(cand_a, cand_b, oof, fold_sets, regime="default", seeds=range(30), alpha=2.0, n_boot=1000):
     """Paired a vs b on identical samples. dBA = pooled BA(b) - pooled BA(a) per seed."""
     ra = replay(cand_a, oof, fold_sets, regime, seeds, alpha)
     rb = replay(cand_b, oof, fold_sets, regime, seeds, alpha)
@@ -184,6 +194,12 @@ def compare(cand_a, cand_b, oof, fold_sets, regime="default", seeds=range(30), a
 def accept(results, lb_delta=None):
     """Acceptance rule 3.6 (accuracy parts). `results` maps regime -> compare() output
     and must contain default, k1 and k3. Runtime budget is checked by the caller."""
+    for r in ("default", "k1", "k3"):
+        if r not in results:
+            raise ValueError(f"accept: results is missing regime '{r}'; have {list(results)}")
+        miss = [k for k in ("mean", "p_pos", "ci95") if k not in results[r]]
+        if miss:
+            raise ValueError(f"accept: results['{r}'] is missing key(s) {miss}")
     d, k1, k3 = results["default"], results["k1"], results["k3"]
     checks = {
         "default_mean_pos": d["mean"] > 0,

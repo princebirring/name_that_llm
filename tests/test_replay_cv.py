@@ -161,3 +161,28 @@ def test_oof_lb_gap():
     assert rc.oof_lb_gap(0.797, 0.758)[1]
     assert not rc.oof_lb_gap(0.80, 0.80)[1]
     assert not rc.oof_lb_gap(0.90, 0.80)[1]
+
+
+def test_n_boot_default_is_1000():
+    import inspect
+    assert inspect.signature(rc.compare).parameters["n_boot"].default == 1000
+    assert inspect.signature(rc.prompt_bootstrap_ci).parameters["n_boot"].default == 1000
+
+
+def test_missing_id_column_raises_clear_error(oof, fold_sets):
+    cand = rc.sum_logprob_candidate([cols(0)], LABELS)
+    with pytest.raises(ValueError, match=r"\['id'\]"):
+        rc.replay(cand, oof.drop(columns="id"), fold_sets, "k1", seeds=range(1))
+    res = rc.replay(cand, oof, fold_sets, "k1", seeds=range(2))
+    with pytest.raises(ValueError, match=r"\['id'\]"):
+        rc.prompt_bootstrap_ci(res.drop(columns="id"), res, n_boot=2)
+    with pytest.raises(ValueError, match="res_b"):
+        rc.prompt_bootstrap_ci(res, res.drop(columns="prompt_id"), n_boot=2)
+
+
+def test_accept_rejects_incomplete_results():
+    with pytest.raises(ValueError, match="k3"):
+        rc.accept({"default": {"mean": 0, "p_pos": 0, "ci95": (0, 0)}, "k1": {"mean": 0, "p_pos": 0, "ci95": (0, 0)}})
+    ok = {"mean": 0, "p_pos": 0, "ci95": (0, 0)}
+    with pytest.raises(ValueError, match="ci95"):
+        rc.accept({"default": {"mean": 0, "p_pos": 0}, "k1": ok, "k3": ok})
