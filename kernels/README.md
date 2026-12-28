@@ -14,13 +14,19 @@ CPU smoke (no downloads, tiny random Qwen3): `SMOKE=1 OUT=/tmp/smoke python kern
 | Competition data (train.csv) | competition | `name-that-llm` |
 | Qwen3-4B-Base | model | `qwen-lm/qwen-3/Transformers/4b-base/1` |
 
-## Run as Vivek (Claude 5-way pilot)
+## Run as Vivek (Claude 5-way pilot, account `vik1990`)
 
-1. Prince shares `pbirring/ntl-pri12-pool` with Vivek's Kaggle user (dataset page, Settings, Sharing). Vivek must also have joined the competition on his account.
-2. Check quota: `kaggle quota` (TPU used should be well under 16 h of 20; stop rule is 80%). Log it on PRI-28 with the account name before starting. No Saturday UTC runs, max 2 experiments per day.
-3. In `kernels/claude5_specialist/kernel-metadata.json` replace `VIVEK_KAGGLE_USERNAME` with Vivek's Kaggle username.
-4. `kaggle kernels push -p kernels/claude5_specialist --accelerator TpuV5E8` (private, internet off). Check with `kaggle kernels status <user>/ntl-sp-claude5`.
-5. Expected runtime about 45 to 75 min (about 14,400 training rows incl. 5 classes at 3k cap, 2 epochs, plus scoring about 8,000 passages); guard stops training at 75 min. Budget at most 1.5 TPU h.
-6. Download outputs only: `kaggle kernels output <user>/ntl-sp-claude5 -p out/ --file-pattern 'train_log.txt|metrics.json|sp_scores_.*\.parquet|adapter\.pt'`.
-7. Evaluate on CPU: write `proxy_stack` with `scripts/step0_group_confusion.py`, then `python scripts/eval_triangle_rerank.py STORE proxy_stack out/sp_scores_train.parquet res.json claude_5way`.
-8. Log the closing numbers (A2 verdict, TPU hours used) on PRI-28 and PRI-16.
+Kernel: `vik1990/ntl-sp-claude5` (private, internet off, TPU v5e-8). Same `train.py` as the triangle kernel, so it writes `train_log.txt` and an early `metrics.json` (status `training_started`, then `complete` or `failed`) exactly as the triangle kernel does.
+
+Inputs (already written in `kernel-metadata.json`): dataset `pbirring/ntl-pri12-pool` (private, shared with `vik1990`), competition `name-that-llm` (Vivek must have joined it on his account), model `qwen-lm/qwen-3/Transformers/4b-base/1`.
+
+1. Quota: `kaggle quota` (TPU used must be under 16 h of 20, the 80% stop rule; no run on Saturday UTC; max 2 experiments per day). Post the reading on PRI-28 (account `vik1990`, purpose, expected duration) before starting.
+2. `git pull` this branch, then `kaggle kernels push -p kernels/claude5_specialist --accelerator TpuV5E8`.
+3. `kaggle kernels status vik1990/ntl-sp-claude5` until `COMPLETE` (or `ERROR`, then see step 5).
+4. Expected runtime: about 45 to 75 min in total (14,276 training rows, 2 epochs, then scoring about 5,000 passages: 2,699 train rows, 1,612 holdout-panel group rows, 724 dev rows). The wall guard stops training at 75 min, so the run cannot exceed about 1.5 TPU h plus start-up.
+5. Download the small outputs only: `kaggle kernels output vik1990/ntl-sp-claude5 -p out/ --file-pattern 'train_log.txt|metrics.json|sp_scores_.*\.parquet|adapter\.pt'`. If the run failed, `metrics.json` has `status: failed` and the error, and `train_log.txt` has the traceback.
+6. Hand back (all three):
+   - Paste `out/metrics.json` into a PR #15 comment (fields that matter: `status`, `steps_done` / `steps_planned`, `stopped_by_guard`, `final_loss`, `train_loop_s`, `score_train_rows_s`, `dev_acc`, `panel_within_group_ba`, `train_within_group_ba_specialist_alone`) plus the last 15 lines of `train_log.txt`, and the TPU hours the quota page shows after the run.
+   - Upload the outputs as a private dataset shared with `pbirring`: copy `sp_scores_train.parquet`, `sp_scores_panel.parquet`, `metrics.json`, `train_log.txt`, `adapter.pt` into a folder, add a `dataset-metadata.json` with id `vik1990/ntl-sp-claude5-out`, then `kaggle datasets create -p <folder>`, and share it with `pbirring`.
+   - Post the closing quota reading on PRI-28 (account `vik1990`).
+7. Prince or a bot then evaluates on CPU: `python scripts/step0_group_confusion.py train.csv stack_oof.npz STORE` (writes `proxy_stack`), then `python scripts/eval_triangle_rerank.py STORE proxy_stack out/sp_scores_train.parquet res.json claude_5way` (A1 to A4; A2 kills the specialist if default dBA is under +0.003 or within-group BA gain under +2 pts).
