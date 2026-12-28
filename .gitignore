@@ -12,3 +12,5 @@ data/
 *.py[cod]
 .ipynb_checkpoints/
 .env
+data/
+*.parquet
