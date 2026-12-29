@@ -7,7 +7,7 @@ Stacked on PR #8. Nothing in `kaggle_fork/` is edited; `tools/runtime_patch.py` 
 | Path | Purpose |
 |---|---|
 | `tools/runtime_patch.py --timing` | passive timing lines (`/kaggle/working/tlog.jsonl`, flushed per line, no GPU sync, never raises) inside the GLM stage: INT4 load, per layer, final head, store close, save; IQ3 flash per segment (model load vs scoring); token prep; features and fit |
-| `tools/runtime_patch.py --guard` | clock guard before the GLM stage: skipped through the fork's own `V1_ENABLED = False` path if the notebook is past 6.0 h (`NTL_GLM_LATEST_START_H`). A normal run reaches GLM at about 3.1 h, so it never fires |
+| `tools/runtime_patch.py --guard` | clock guard before the GLM stage: skipped through the fork's own `V1_ENABLED = False` path if the notebook is past 6.0 h (`NTL_GLM_LATEST_START_H`). A normal run reaches GLM at about 3.1 h, so it never fires. A second guard (`kimi`, 6.8 h, `NTL_KIMI_LATEST_START_H`) sits in front of the Kimi-K3 stage (about 1.0 h): past that time `USE_KIMI` is switched off for the stage and the fork's own `disabled` path is used. It is one added line, and a normal run reaches Kimi well before 6.8 h, so it never fires either |
 | `tools/tlog_report.py` | turns `tlog.jsonl` into the stage table |
 | `tests/test_runtime_patch.py` | patched files still parse, patches only add lines, anchor mismatch aborts, helper never raises, guard decisions, report arithmetic |
 

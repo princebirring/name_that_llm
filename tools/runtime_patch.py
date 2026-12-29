@@ -9,7 +9,9 @@
 --guard   a clock guard in front of the GLM stage: if the notebook has already run longer than
           NTL_GLM_LATEST_START_H (default 6.0 h) the stage is skipped through the fork's own
           `V1_ENABLED = False` path (base predictions are kept). In a normal run (GLM starts at about
-          3.1 h) it never fires.
+          3.1 h) it never fires. A second guard sits in front of the Kimi-K3 stage (about 1.0 h):
+          if the notebook is past NTL_KIMI_LATEST_START_H (default 6.8 h) `USE_KIMI` is turned off for
+          that stage and the fork's own disabled path (`kimi_report = {"status": "disabled"}`) is used.
 
 Every patch states its anchor and the number of times it must match; any mismatch aborts, so a changed
 notebook cannot be patched silently. The input notebook is never edited.
@@ -147,7 +149,10 @@ def patch(nb, timing=False, guard=False):
         _apply(cells, TIMING)
     if guard:
         _apply(cells, [("V1_ENABLED = True\n", "    V1_ENABLED = True\n",
-                        "    V1_ENABLED = True\n" + _indent_guard(), 1)])
+                        "    V1_ENABLED = True\n" + _indent_guard(), 1),
+                       ("V1_ENABLED = True\n", '    kimi_report = {"status": "disabled"}\n    if USE_KIMI:\n',
+                        '    kimi_report = {"status": "disabled"}\n'
+                        '    USE_KIMI = USE_KIMI and _stage_guard("kimi", 6.8)\n    if USE_KIMI:\n', 1)])
     return out
 
 

@@ -126,3 +126,25 @@ def test_tlog_report(tmp_path):
     assert s["flash_load_s"] == 50.0 and s["flash_segrun_s"] == 220.0
     assert s["flash_segments"][1]["score_s"] == 90.0
     assert s["int4_store_close_s"] == 2 and s["int4_save_s"] == 2
+
+
+def test_kimi_guard_is_one_added_line_before_the_kimi_stage():
+    patched = rp.patch(NB, guard=True)
+    old = "".join("".join(c["source"]) for c in NB["cells"] if "V1_ENABLED = True" in "".join(c["source"])).splitlines()
+    new = "".join("".join(c["source"]) for c in patched["cells"] if "V1_ENABLED = _stage_guard" in "".join(c["source"])).splitlines()
+    text = "\n".join(new)
+    i = new.index('    USE_KIMI = USE_KIMI and _stage_guard("kimi", 6.8)')
+    assert new[i - 1] == '    kimi_report = {"status": "disabled"}' and new[i + 1] == "    if USE_KIMI:"
+    assert text.count('_stage_guard("kimi"') == 1 and text.count('_stage_guard("glm"') == 1
+    it = iter(new)  # nothing original removed or rewritten: only lines were added
+    for line in old:
+        assert any(line == x for x in it), line
+
+
+def test_kimi_guard_decisions_and_env_override(monkeypatch):
+    ns = {"NB_T0": 1000.0}
+    exec(rp.GUARD, ns)
+    g = lambda h: ns["_stage_guard"]("kimi", 6.8, now=1000.0 + h * 3600)
+    assert g(4.2) is True and g(6.8) is True and g(6.81) is False
+    monkeypatch.setenv("NTL_KIMI_LATEST_START_H", "4.0")
+    assert g(4.2) is False
