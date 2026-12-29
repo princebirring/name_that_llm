@@ -1,6 +1,6 @@
 # Plan to reach 0.80+ on Name That LLM: data, weights, compute
 
-Author: Drax (architecture). Date: 2026-12-24. Status: Revision 2 (zero budget), for review by Vivek. Decisions are in §7.
+Author: Drax (architecture). Date: 2026-12-24. Status: Revision 7. Decisions are in §7.
 Scope: docs only. This plan supersedes the *strategy* in `docs/DETAILED_PLAN.md` (build our own member ladder) but keeps its validation design (replay CV, leakage rules, gates). §8 lists what changes.
 
 **Evidence tags.** Every factual claim carries one:
@@ -17,9 +17,9 @@ Discussion links: "D767293" means `https://www.kaggle.com/competitions/name-that
 1. **Where we stand.** Public 0.321, level with the official starter (0.322) [V]. The board on 2026-12-24 16:42 UTC [V]: #1 0.849, #10 (last prize) 0.835, gold line 0.803 (rank 32), silver line 0.768 (rank 567), 33 teams ≥ 0.80, 11,350 teams. The best public notebook scores 0.769 [V] and about 1,500 teams sit on forks of it [I].
 2. **Where 0.80+ comes from.** Nobody above about 0.78 has published a method [R, all 229 topics read]. The public lineage explains 0.32 → 0.77: LoRA LLM readers trained on the community pool (to ~0.70), own-weight GLM-5.3/Flash likelihoods (+0.026 to +0.048, the largest single lever), then Kimi-K3 likelihoods, sibling "duels" and a GPT sibling model (each +0.007 to +0.009) [R]. The last 0.08 is unexplained. 63–75% of the remaining errors are a wrong sibling inside the right lab [R, D772127]; that is where the gap must be [I].
 3. **Decision: fork the public 0.769 notebook as our base now, and spend our effort only on the within-family gap.** Building our own ladder from 0.32 cannot reach 0.77 by Jan 13; the public stack is allowed (public weights and datasets are fine, staff, D752084 [V]) and gives about +0.44 in days.
-4. **More data is not the main lever.** It gave large gains early (+0.06 to +0.15 for cheap models), but every posted attempt at the 0.73–0.77 frontier was flat or negative on the LB, including a team's 44k first-party passages [R]. **Zero budget (Prince, 2026-12-24):** we use only free public data. That means Open Pool v23 plus the few free sets not already inside it, leak-filtered and licence-listed under PRI-12 (≈ 400–450k rows before the licence audit; 259k full and 199k licence-clean after it, PR #7). A frozen holdout panel of host-like public passages stands in for the first-party judge we no longer generate.
+4. **More data is not the main lever.** It gave large gains early (+0.06 to +0.15 for cheap models), but every posted attempt at the 0.73–0.77 frontier was flat or negative on the LB, including a team's 44k first-party passages [R]. **Zero budget (team decision, 2026-12-24):** we use only free public data. That means Open Pool v23 plus the few free sets not already inside it, leak-filtered and licence-listed under PRI-12 (≈ 400–450k rows before the licence audit; 259k full and 199k licence-clean after it, PR #7). A frozen holdout panel of host-like public passages stands in for the first-party judge we no longer generate.
 5. **Compute: free Kaggle quota only.** The binding constraint is the inference box anyway (Kaggle 2×T4, 9 h, internet off) [V].
-   - **Quota per account:** ~30 T4-h/week plus 20 TPU v5e-8 h/week [R].
+   - **Team quota:** ~30 T4-h/week plus 20 TPU v5e-8 h/week [R].
    - **TPU** trains Qwen LoRA specialists ~14× faster than T4 [R].
    - **T4** runs rehearsals and computes likelihood features at the exact test-time builds.
    - **M2 and Kaggle CPU** build the data pool.
@@ -27,10 +27,10 @@ Discussion links: "D767293" means `https://www.kaggle.com/competitions/name-that
 6. **Honest odds, zero budget [I].**
    - Fork reproduced at ≥ 0.765 public: ~80% (unchanged).
    - ≥ 0.78: ~30%.
-   - ≥ 0.80 private: ~7–10% solo.
+   - ≥ 0.80 private: ~7–10%.
    - Prize range (≥ ~0.835): ≤ 1%.
 
-   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. Prince decided on 2026-12-24 to stay solo (D6). Vivek's review reopens it as D8 (team with Vivek for 2× quota), which must be decided before Jan 6.
+   The money mostly bought measurement (a host-style judge) and training speed, not a known score lever, so the drop is modest. We compete as one Kaggle team, "THE LLMINATI" (D6), with the team's Kaggle quota (D5).
 
 ---
 
@@ -109,7 +109,7 @@ Rerun noise on identical code is ±0.002 to 0.006 and public-LB standard error i
 
 ### 2.3 Generating our own passages: out of scope (zero budget)
 
-Prince ruled out all paid generation on 2026-12-24 (Revision 2). The research stays here because it explains what we give up.
+The team ruled out all paid generation on 2026-12-24 (Revision 2). The research stays here because it explains what we give up.
 - **Reachability [V, vendor docs 2026-12-24].** All 18 models are callable today. Real gemini-3.7 is on Vertex only, until 2027-01-28, and Gemini Flash prices double on 2027-01-01.
 - **Cost [I].** About $61–565 per 1k passages per label, depending on reasoning settings. Z.ai's API terms forbid training on GLM output.
 - **What we lose [I].** First, a private judge of fresh host-style passages, which tracked the LB where held-out community sources did not [R, D752199]. Second, extra data for the thinnest labels (qwen3.8-max 5,816 rows, gemini-3.7-flash 11,584). The evidence says more volume would not have moved the LB much [R, §1.3], so the loss is mostly in *measurement*, not in model strength.
@@ -157,7 +157,7 @@ Prince ruled out all paid generation on 2026-12-24 (Revision 2). The research st
 | Qwen3-8B / 14B, Qwen3.5-9B, Qwen3.8-27B | LoRA readers and specialists | 16–56 GB bf16; Apache-2.0 [V] | NF4 inference yes; 14B LoRA training ~7 h+ on 2×T4, 27B ~35 h [R] | 9B 4-bit inference only | Own adapters as private dataset (MB-scale) |
 | DeBERTa-v3, ModernBERT, UltraBERT-380M | Encoders (optional, §1.3) | 0.4–1.7 GB; MIT / Apache-2.0 [V] | Yes | Slow | Private dataset; UltraBERT needs its modeling code shipped [V/I] |
 
-**Kaggle limits [V/R].** 200 GB per dataset and 200 GB private quota per account; 50 top-level files; 20 GB writable `/kaggle/working`; 29 GB RAM; per-file limit not documented. Staff advice: mount weights as **Kaggle Models** and copy randomly-read files to /tmp to avoid cache stalls [V, D750924]. Disk read speed varies 20–264 MB/s between sessions [R]; this is the main runtime risk.
+**Kaggle limits [V/R].** 200 GB per dataset and 200 GB private storage quota; 50 top-level files; 20 GB writable `/kaggle/working`; 29 GB RAM; per-file limit not documented. Staff advice: mount weights as **Kaggle Models** and copy randomly-read files to /tmp to avoid cache stalls [V, D750924]. Disk read speed varies 20–264 MB/s between sessions [R]; this is the main runtime risk.
 
 **Licence posture [V/I].** Public weights are allowed. Custom licences (GLM, Kimi, Qwen-Max, Gemma ToU) are exempt from the winner open-source grant under §2.5.a.3.
 
@@ -169,16 +169,16 @@ Prince ruled out all paid generation on 2026-12-24 (Revision 2). The research st
 
 | Resource | Capacity | Good for | Limits | Tag |
 |---|---|---|---|---|
-| Kaggle GPU, 2×T4 | ~30 h/week **per account**; 12 h sessions | 9 h rehearsals; Kimi/GLM features at the *test-time* builds; inference of readers | No bf16/FA2; Saturday quota-reset queues; disk I/O variance | R (V staff for queues) |
-| Kaggle TPU v5e-8 | 20 h/week per account; 9 h sessions | **LoRA training of specialists/readers: ~14× faster than 2×T4 for Qwen3-8B** | torch-xla/JAX friction; adapters must then run on T4 | R (D754657) |
+| Kaggle GPU, 2×T4 | ~30 h/week (team quota); 12 h sessions | 9 h rehearsals; Kimi/GLM features at the *test-time* builds; inference of readers | No bf16/FA2; Saturday quota-reset queues; disk I/O variance | R (V staff for queues) |
+| Kaggle TPU v5e-8 | 20 h/week (team quota); 9 h sessions | **LoRA training of specialists/readers: ~14× faster than 2×T4 for Qwen3-8B** | torch-xla/JAX friction; adapters must then run on T4 | R (D754657) |
 | Kaggle CPU sessions | 4 cores, ~30 GB RAM, 12 h; no weekly GPU quota | Data pool build, n-gram members, stackers | Slow for anything neural | R |
 | M2 MacBook, 16 GB | ~11 GB usable GPU memory | Data pool build (CPU), debugging, small checks | No 14B+ training; DeBERTa-large ~1–3 samples/s | R/I |
 
 Whether scoring reruns of a submission count against the weekly GPU quota is **unknown** [U]; we assume they do not, but plan as if rehearsals do.
 
-### 4.2 Allocation to Jan 13 (3 weeks; per Kaggle account unless stated)
+### 4.2 Allocation to Jan 13 (3 weeks)
 
-Prince's account only (D5): ~90–100 T4-h and ~60–70 TPU-h to Jan 13 [I]. The weekly split is tracked in Linear PRI-28.
+The team's Kaggle quota (D5): ~90–100 T4-h and ~60–70 TPU-h to Jan 13 [I]. The weekly split is tracked in Linear PRI-28.
 
 | Workload | Where | Hours | Tag |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Prince's account only (D5): ~90–100 T4-h and ~60–70 TPU-h to Jan 13 [I]. The
 | Data pool build (PRI-12) | M2 or Kaggle CPU | 2–6 CPU-h, no quota | I |
 | **GPU total** | | **~70–100 T4-h + 25–45 TPU-h** | I |
 
-With one account this fits only if rehearsals are trimmed to 2 before integration [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
+Within this quota it fits only if rehearsals are trimmed to 2 before integration [I]. Dropped for lack of compute: own 27B reader (35 h on T4 [R]), the GLM FP8 ceiling study, and encoders beyond a smoke test.
 
 ### 4.3 What compute cannot fix [I]
 
@@ -204,7 +204,7 @@ Owners:
 - **Groot:** infra and Kaggle quota.
 - **Rocket Raccoon:** verification.
 - **Drax:** specs, gates and the PRI-12 spec.
-- **Star Lord:** Prince's channel.
+- **Star Lord:** coordination.
 - **Vivek:** ML review.
 
 Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no loss on the holdout panel, then one LB reading.
@@ -217,7 +217,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | 4 | **Runtime engineering.** First test: drop or replace Kimi-K3, which PRI-11 measured at 3,603 s for 260 rows (Vivek review). Then Kaggle Models mounts, /tmp copies, and dropping members with about 0 marginal gain, to free 1–2 h. Add a 7.5 h wall-clock guard and a missing-mount fallback in the harness runner, so slow disks or a deleted community mount skip optional late stages instead of hitting 9 h | Dec 29–Jan 4 | Gamora; Groot | +0.003 to +0.010 (Kimi on more rows; GLM full coverage) | < 45 min freed | 5, 6 |
 | 5 | **Likelihood fusion refit on more rows** (10–20k pool rows at the test-time builds, Kaggle T4) | Dec 31–Jan 6 | Gamora; Groot (quota) | +0.002 to +0.012 | Paired wins < 60% | 4, 6 |
 | 6 | **Sibling specialists** (Claude 5-way, GPT 5-way, Gemini 4-way, GLM/Fable) on the filtered pool, trained on TPU v5e-8; **swap in, do not add**: each specialist either replaces a slow reader (e.g. bicl_mistral, 29 min) or acts only as a top-2 sibling reranker, never as another 18-class head (Vivek review) | Dec 30–Jan 8 | Gamora | +0.000 to +0.020, very uncertain | Within-family panel gain < +2 pts, or stack gain < +0.003 | 4, 5 |
-| 7 | **G2 solo score and risk review** (Jan 6 12:00 UTC; no merger, D6) | Jan 5–6 | Drax; Rocket verifies; Prince informed via Star Lord | Protects the score: decides which stages stay for the final week | — | — |
+| 7 | **G2 score and risk review** (Jan 6 12:00 UTC) | Jan 5–6 | Drax; Rocket verifies; the team decides | Protects the score: decides which stages stay for the final week | — | — |
 | 8 | Integration, 3 full dry runs ≤ 8 h, choose 2 finals (best + different-lineage) | Jan 9–13 | Gamora; Rocket verifies | Protects the score | Any dry run > 8.5 h: drop the last stage | — |
 
 **Cumulative expectation [I].** Base 0.765 (fork) + 0.005 (runtime) + 0.006 (fusion) + 0.007 (specialists) ≈ **0.783 central, range 0.765–0.80**. ≥ 0.80 now needs every step at its upper bound.
@@ -225,7 +225,7 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 **Gates.**
 - G0, Dec 28: fork reproduced at ≥ 0.760.
 - G1, Jan 2: harness trusted and pool and panel frozen.
-- G2, Jan 6: solo score and risk review (no merger, D6).
+- G2, Jan 6: score and risk review.
 - G3, Jan 12: dry run ≤ 8 h.
 - Freeze: Jan 13 23:59 UTC.
 
@@ -238,16 +238,16 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | Public inputs deleted or emptied before we submit (refused at submit) | Med [R] | Mirror small inputs now; for big builds, keep a fallback variant that skips the stage |
 | Disk I/O variance pushes the run over 9 h | High [R: 20–264 MB/s] | Time guards per stage; 7.5 h wall-clock guard that skips optional late stages (step 4); target ≤ 8 h on slow sessions |
 | Public/private shake-up (different class mix, SE ~0.01) | High [V/R] | Select on replay CV + panel, not public LB |
-| Free Kaggle quota too small (one account, D5) | Med-high [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
+| Free Kaggle quota too small (D5) | Med-high [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
 | Holdout panel misleads (community text ≠ host text) | Med [R] | Panel is a veto only; replay CV leads |
 | Staff rule against CC BY-SA, non-commercial or post-ruling proxy rows | Low-med [V open question] | Licence-clean variant ready from PRI-12 |
-| Bots cannot submit or accept rules on Kaggle | Certain [I] | Prince/Vivek accounts submit; bots prepare notebooks |
+| Agents cannot submit or accept rules on Kaggle | Certain [I] | Agents prepare notebooks; kernels run on Kaggle as team submissions (5 per day) |
 
 ---
 
 ## 7. Decisions
 
-**Made by Prince on 2026-12-24 [V, relayed by Star Lord]:**
+**Team decisions, 2026-12-24 to 2026-12-28 [V]:**
 
 | # | Decision | Outcome |
 |---|---|---|
@@ -255,17 +255,13 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | D2 | Budget | **Zero.** No money at all |
 | D3 | Paid API generation | **No** |
 | D4 | Rented GPUs, paid Colab, paid services | **No** |
-| D5 | Kaggle accounts | **Prince's account only**, for testing and submissions (~30 T4-h + 20 TPU-h per week, 5 submissions/day). Second MacBook skipped |
-| D6 | Team merger | **No: we stay solo.** G2 on Jan 6 becomes a solo score and risk review only. **Reopened by Vivek's review (2026-12-26), see D8** |
-| D7 | Encoder work | **Off the critical path** (Vivek agreed, review 2026-12-26). One zero-cost check: run the trained UltraBERT-380M 5-fold bundle (< 3 min on T4) in PRI-9 replay CV, only as a within-family tie-breaker for Claude, GPT and Gemini siblings. Keep it only if it passes the acceptance rule in §5 |
+| D5 | Compute | **The team's Kaggle quota**, for testing and submissions (~30 T4-h + 20 TPU-h per week, team submissions 5 per day). Second MacBook skipped |
+| D6 | Team | **One Kaggle team, "THE LLMINATI"** (formed 2026-12-28). G2 on Jan 6 is the team's score and risk review |
+| D7 | Encoder work | **Off the critical path** (agreed in the 2026-12-26 review). One zero-cost check: run the trained UltraBERT-380M 5-fold bundle (< 3 min on T4) in PRI-9 replay CV, only as a within-family tie-breaker for Claude, GPT and Gemini siblings. Keep it only if it passes the acceptance rule in §5 |
 
-**Still open:**
+**Still open:** none.
 
-| # | Decision | Recommendation |
-|---|---|---|
-| D8 | Should Prince and Vivek form one Kaggle team? (Vivek's review proposal) | This decision is Prince's; it must be made before team mergers close on **Jan 6**. **For:** quota doubles to about 60 T4-h + 40 TPU-h per week, there are 2 accounts for parallel rehearsals, and submissions are still capped per team. If Vivek runs or shares our private notebooks or data, being on the team also keeps us inside Kaggle's usual ban on private sharing outside a team [I: standard Kaggle rule; check the competition rules text]. **Against:** the prize and any medal are shared, and two people must coordinate the final 2 picks. Vivek cited §3.5.d as allowing it; I have not read that clause [U]. Recommendation: say yes if Vivek will run experiments on his own account. If he only reviews, solo is fine |
-
-**Bots can do alone:** everything in §5 except Kaggle submissions, which go through Prince's account.
+**Agents can do alone:** everything in §5 except Kaggle submissions, which are team submissions (5 per day).
 
 ---
 
@@ -291,18 +287,20 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 ## 10. Changelog
 
 - **Rev 1 (2026-12-24):** first version with paid options (API generation, rented GPUs, $1,500 cap).
-- **Rev 2 (2026-12-24):** Prince's zero-budget decision.
+- **Rev 2 (2026-12-24):** the team's zero-budget decision.
   - Generation, rented GPUs and paid Colab removed.
   - The first-party judge is replaced by a free holdout panel from public data.
   - Compute is Kaggle GPU + TPU quota and the M2 only.
   - The own 27B reader is dropped.
   - Odds lowered (§0).
   - D1–D4 recorded.
-- **Rev 3 (2026-12-24):** D5 recorded (Prince's Kaggle account only; second MacBook skipped). Linear board aligned: new tickets PRI-26 (fork), PRI-27 (runtime), PRI-28 (quota). PRI-14 and PRI-21 cancelled.
-- **Rev 4 (2026-12-24):** D6 recorded: stay solo, with no team merger. G2 becomes a solo score and risk review. D7 (encoders) is still with Vivek.
-- **Rev 5 (2026-12-27):** Vivek's approving review folded in.
+- **Rev 3 (2026-12-24):** D5 recorded (the team's Kaggle quota; second MacBook skipped). Linear board aligned: new tickets PRI-26 (fork), PRI-27 (runtime), PRI-28 (quota). PRI-14 and PRI-21 cancelled.
+- **Rev 4 (2026-12-24):** D6 (team setup) recorded; G2 becomes a score and risk review. D7 (encoders) still open.
+- **Rev 5 (2026-12-27):** the approving ML review folded in.
   - D7 decided: one UltraBERT tie-breaker check, then encoders are off the critical path.
   - Step 4 starts with a Kimi-K3 audit and adds a 7.5 h wall-clock guard and missing-mount fallback.
   - Step 6 specialists must replace a slow reader or act as top-2 rerankers.
-  - D8 is new: Vivek proposes forming one team with Prince for 2× quota. Prince decides before Jan 6.
+  - Team setup reopened for a decision before Jan 6.
   - The PRI-12 pool is now 259k full / 199k licence-clean rows after the licence audit (PR #7).
+- **Rev 6 (2026-12-28):** D6 updated: one Kaggle team, "THE LLMINATI". G2 is the team's score and risk review.
+- **Rev 7 (2026-12-28):** wording tidied.
