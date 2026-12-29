@@ -83,3 +83,29 @@ def test_mass_preserved_in_triangle():
     assert np.allclose(q.sum(1), 1)
     assert np.allclose(q[:, :3].sum(1), p[:, :3].sum(1))
     assert np.allclose(q[:, 3:], p[:, 3:])
+
+
+def test_merge_scores_casts_ids_to_str():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from eval_triangle_rerank import merge_scores
+    tri = sp.TRIANGLE
+    df = pd.DataFrame({"id": [1, 2, 3], "y": ["a", "b", "c"]})  # int64 ids, as an OOF parquet may store them
+    s = pd.DataFrame({"id": ["1", "2", "3"], **{c: [0.1, 0.2, 0.3] for c in sp.sp_cols(tri)}})  # str ids, as the kernel writes
+    out = merge_scores(df, s, tri)
+    assert len(out) == 3 and out[sp.sp_cols(tri)].notna().all().all()
+    with pytest.raises(SystemExit):
+        merge_scores(df, s.iloc[:2], tri)
+
+
+def test_trainer_class_weights_zero_count_guard(tmp_path, monkeypatch):
+    pytest.importorskip("torch")
+    import importlib.util
+    from pathlib import Path
+    monkeypatch.setenv("SMOKE", "1"); monkeypatch.setenv("GROUP", "triangle"); monkeypatch.setenv("OUT", str(tmp_path))
+    spec = importlib.util.spec_from_file_location("trainer", Path(__file__).resolve().parents[1] / "kernels" / "specialist_train.py")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    w = mod.class_weights([100, 0, 50])
+    assert np.isfinite(w).all() and w[1] > 0
+    assert np.allclose(mod.class_weights([30, 30, 30]), 1.0)

@@ -17,14 +17,24 @@ import specialist as sp
 from step0_group_confusion import GROUPS
 
 
+def merge_scores(df, s, tri):
+    """Attach specialist scores to the OOF frame. ids are cast to str on both sides: the score file
+    stores str ids, while an OOF parquet may hold int64 ids, which would raise a pandas merge error."""
+    cols = sp.sp_cols(tri)
+    df = df.assign(id=df["id"].astype(str))
+    s = s[["id", *cols]].assign(id=lambda x: x["id"].astype(str))
+    out = df.merge(s, on="id", how="left")
+    if out[cols].isna().any().any():
+        raise SystemExit("specialist scores do not cover all OOF ids")
+    return out
+
+
 def main(store, member, scores, out=None, group="glm_triangle"):
     tri = GROUPS[group]
     df, meta = st.read_member(store, member)
     labels = meta["labels"]
     s = pd.read_parquet(scores)
-    df = df.merge(s[["id", *sp.sp_cols(tri)]], on="id", how="left")
-    if df[sp.sp_cols(tri)].isna().any().any():
-        raise SystemExit("specialist scores do not cover all OOF ids")
+    df = merge_scores(df, s, tri)
     res = sp.evaluate_rerank(df, labels, st.lp_cols(labels), tri=tri, n_boot=1000)
     d = res["compare"]["default"]
     print(f"default dBA {d['mean']:+.4f} p_pos {d['p_pos']:.2f} ci95 {d['ci95']}")

@@ -85,6 +85,12 @@ def load_data():
     return pool, train, panel
 
 
+def class_weights(cnt):
+    """Balanced inverse-frequency weights; a zero-count class gets a finite weight instead of inf/nan."""
+    cnt = np.asarray(cnt, dtype=float)
+    return cnt.sum() / (len(cnt) * np.maximum(cnt, 1.0))
+
+
 def build(pool):
     d = pool[pool["model"].isin(LABELS)]
     parts = [g.sample(n=min(len(g), CFG["cap_per_class"]), random_state=CFG["seed"]) for _, g in d.groupby("model")]
@@ -95,8 +101,7 @@ def build(pool):
     dev = ds["prompt_cluster"].astype(str).isin(dev_c)  # dev split by prompt cluster, no prompt shared
     ds["label"] = ds["model"].map({l: i for i, l in enumerate(LABELS)})
     cnt = np.bincount(ds.loc[~dev, "label"], minlength=len(LABELS)).astype(float)
-    w = (cnt.sum() / (len(LABELS) * cnt))  # balanced weights
-    ds["weight"] = w[ds["label"].to_numpy()]
+    ds["weight"] = class_weights(cnt)[ds["label"].to_numpy()]
     return ds[~dev].reset_index(drop=True), ds[dev].reset_index(drop=True), cnt
 
 
