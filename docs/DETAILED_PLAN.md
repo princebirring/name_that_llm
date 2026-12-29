@@ -59,7 +59,7 @@ Section 12 lists the assumptions we most want challenged.
 6. **Gates:**
    - **G0, Dec 26:** the harness is trustworthy.
    - **G1, Jan 2:** each member earns its place.
-   - **G2, Jan 6:** the go/no-go checkpoint, including the merger decision.
+   - **G2, Jan 6:** the go/no-go checkpoint, including team setup.
    - **G3, Jan 12:** a full 9 h dry-run passes.
    - **Freeze, Jan 13, 23:59 UTC:** our internal freeze, one day before the official deadline of Jan 14, 23:59 UTC, which is staff-confirmed [V].
 
@@ -460,7 +460,7 @@ Owners follow the team split:
 - **Groot:** Kaggle packaging, notebooks infra, profiling, quotas.
 - **Rocket Raccoon:** independent verification of each definition of done.
 - **Drax:** specs and architecture review.
-- **Prince:** decisions.
+- **The team:** decisions.
 
 "DoD" means the definition of done; each item is a check that someone can run.
 
@@ -626,10 +626,10 @@ PRI-15 and PRI-13 are on the critical path; PRI-14 is not.
   2. The public LB score is recorded, along with the gap to 0.826 and to 0.835.
   3. A ranked list of the next 3 priorities by expected gain per GPU-hour.
 
-#### PRI-18: Jan 6 checkpoint (gate G2). Owner: Prince decides; Drax prepares the gate review.
+#### PRI-18: Jan 6 checkpoint (gate G2). Owner: the team decides; Drax prepares the gate review.
 - See §7, G2. **DoD:**
   1. Entry confirmed before Jan 6, 23:59 UTC.
-  2. The solo vs merge decision recorded.
+  2. Team setup recorded.
   3. A gate memo with score, gap, risks and the M5 plan.
 
 ### Phase M5: Polish (Jan 6–10)
@@ -677,7 +677,7 @@ PRI-15 and PRI-13 are on the critical path; PRI-14 is not.
 - **Design:** submit the exact candidate notebooks on Kaggle so the hidden rerun at full scale is the dry-run. Pruning ranks members by `replay gain / runtime minutes` and drops from the bottom until projected time is ≤ 7.5 h.
 - **DoD:** see §7, G3.
 
-#### PRI-24: Final 2 selections + reproducibility package. Owner: Prince selects; Groot packages.
+#### PRI-24: Final 2 selections + reproducibility package. Owner: the team selects; Groot packages.
 - **Selection rule:**
   - **Pick 1:** the most robust candidate (top of PRI-22's ranking).
   - **Pick 2:** a different-lineage or higher-variance candidate, or the licence-clean variant if pick 1 uses an unresolved-licence input.
@@ -700,11 +700,11 @@ PRI-15 and PRI-13 are on the critical path; PRI-14 is not.
 
 **G2 bands.** The thresholds use public LB, cross-checked with replay-default BA. OOF sits about 0.03–0.04 above the LB [P].
 
-- **Green: public ≥ 0.790 and replay improving.** Stay solo unless a merge brings a different-lineage member with measured low error overlap. Target gold or prize.
-- **Amber: 0.756 ≤ public < 0.790.** Continue solo. Cut M5 scope to the two highest gain-per-hour items. Consider a merge only if the partner's public score is ≥ 0.80 and the combined submission count fits the merge cap (5/day × days elapsed [V]).
-- **Red: public < 0.756, i.e. we do not beat a public fork.** Pivot. The base becomes the best licence-clean public pipeline, with our validated stages (fusions, specialists, decision rule) added as offset stages. Seriously evaluate a merge.
+- **Green: public ≥ 0.790 and replay improving.** Keep the plan. Target gold or prize.
+- **Amber: 0.756 ≤ public < 0.790.** Cut M5 scope to the two highest gain-per-hour items.
+- **Red: public < 0.756, i.e. we do not beat a public fork.** Pivot. The base becomes the best licence-clean public pipeline, with our validated stages (fusions, specialists, decision rule) added as offset stages.
 
-Merging is Prince's decision. Drax provides the memo.
+The team decides at G2. Drax provides the memo.
 
 ---
 
@@ -727,7 +727,7 @@ PRI-9 ─► PRI-25 (proposed: same fold module)
 - PRI-14 → PRI-16/PRI-17 should become "related" rather than "blocks", because readers are optional and come after G1.
 - PRI-15 should be due before PRI-13 (classical and encoders first).
 
-Drax will not change the Linear relations until Prince agrees.
+Drax will not change the Linear relations until the team agrees.
 
 **Critical path (Revision 2):** PRI-9 → PRI-15 and PRI-13 → PRI-17 → G2 → PRI-20/22 → PRI-23 → PRI-24. PRI-11 is a second critical path into PRI-23.
 
@@ -758,7 +758,7 @@ Drax will not change the Linear relations until Prince agrees.
 | PRI-9, 10, 12–17, 19–21, 25 | Gamora | Rocket Raccoon | Drax (architecture), Vivek (methodology) |
 | PRI-11, 23 | Groot | Rocket Raccoon | Drax |
 | PRI-22 | Rocket Raccoon | n/a | Drax |
-| PRI-18, 24 | Prince (decision) | Rocket Raccoon (selection confirmed) | Drax memo |
+| PRI-18, 24 | The team (decision) | Rocket Raccoon (selection confirmed) | Drax memo |
 
 Every PR in this repo has vkkhosla as reviewer.
 
@@ -806,7 +806,7 @@ Every PR in this repo has vkkhosla as reviewer.
 5. **Q5, class-bias decision.** Should per-class bias `b` for balanced accuracy be fit at all, given the unknown private mix? Or should we stay with argmax plus temperature?
 6. **Q6, two-stage training.** Stage-2 fine-tuning on train helped CV (+0.04) but barely helped the LB [P]. Should all our readers stay stage-1 except the late 27B?
 7. **Q7, group signal.** Is a soft group reader worth its runtime (S1 + group reader ≈ 25 min) for a +0.024 reported gain [P], when k may be 1 for a large share of test prompts?
-8. **Q8, G2 thresholds.** Are green ≥ 0.790, amber ≥ 0.756 and red < 0.756 the right bands for the Jan 6 decision? Should the merge criteria be stricter?
+8. **Q8, G2 thresholds.** Are green ≥ 0.790, amber ≥ 0.756 and red < 0.756 the right bands for the Jan 6 decision?
 9. **Q9, runtime cap.** Is 8.0 h with checkpointing too conservative? The released pipeline cut its likelihood stage off at 8.6 h [P].
 10. **Q10, encoders: resolved (Revision 2).** They stay in scope and come first in M3 (Vivek). Each must still pass §3.6 in the stack.
 11. **Q11, external data weight.** PR #4 weights train rows 2.0 and external rows 1.0, capped at 12,000 per class. Should the cap and the weight be tuned in the PRI-25 grid, or fixed to avoid selecting on OOF?
