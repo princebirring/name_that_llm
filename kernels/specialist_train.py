@@ -6,13 +6,12 @@ train row (leak-free: no train row is ever seen in training) and the 5,402-row h
 Single XLA device (one v5e chip): 4B bf16 + LoRA fits and avoids multi-process host RAM blow-up.
 Falls back to CPU for the smoke test (SMOKE=1, tiny random Qwen3, no downloads).
 
-Group is baked into each kernel copy (triangle | claude5); env GROUP overrides for the CPU smoke.
+Group defaults to triangle; scripts/build_specialist_notebooks.py bakes the group into each kernel notebook; env GROUP overrides (CPU smoke).
 """
 import glob, json, math, os, sys, time
 from pathlib import Path
 
 T0 = time.time()
-HERE = Path(__file__).resolve().parent
 GROUP = os.environ.get("GROUP") or "triangle"  # baked in per kernel folder
 GROUPS = {
     "triangle": ["glm-5.3", "glm-5.3-flash", "claude-fable-5"],

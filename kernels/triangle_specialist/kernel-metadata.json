@@ -1,9 +1,9 @@
 {
   "id": "pbirring/ntl-sp-triangle",
   "title": "ntl-sp-triangle",
-  "code_file": "train.py",
+  "code_file": "ntl-sp-triangle.ipynb",
   "language": "python",
-  "kernel_type": "script",
+  "kernel_type": "notebook",
   "is_private": true,
   "enable_gpu": false,
   "enable_tpu": true,

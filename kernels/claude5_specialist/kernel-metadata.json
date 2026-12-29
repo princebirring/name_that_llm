@@ -1,9 +1,9 @@
 {
   "id": "pbirring/ntl-sp-claude5",
   "title": "ntl-sp-claude5",
-  "code_file": "train.py",
+  "code_file": "ntl-sp-claude5.ipynb",
   "language": "python",
-  "kernel_type": "script",
+  "kernel_type": "notebook",
   "is_private": true,
   "enable_gpu": false,
   "enable_tpu": true,
