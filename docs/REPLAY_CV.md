@@ -6,7 +6,7 @@ Code: `replay_cv.py`. Tests: `tests/test_replay_cv.py`. Design: `docs/DETAILED_P
 - Replay: each held-out prompt is cut to k passages (regimes `default` 1-3, mean 2; `k1`; `k3` 1-4, mean 3), drawn with per-seed Dirichlet(2) class weights, then split 40/60 public/private. Every fold is resampled with every seed (default 30), and candidates see identical samples (paired).
 - Candidate: `fn(sample, fit_df) -> labels`. `fit_df` is only the other folds. Anything that depends on test composition (grouping, centring, Sinkhorn) must use `sample` only, so it is replayed end to end.
 - `summarize`: per-fold mean/SD over seeds, and pooled BA (the decision metric), plus public/private.
-- `compare` + `accept`: paired dBA, share of seeds with a gain, prompt-level bootstrap 95% CI, and the section 3.6 accuracy rule (runtime is checked by the caller).
+- `compare` + `accept`: paired dBA, share of seeds with a gain, prompt-level bootstrap 95% CI (`n_boot=1000` by default), and the section 3.6 accuracy rule (runtime is checked by the caller).
 
 ## Validation (CPU, 2026-12-24)
 
