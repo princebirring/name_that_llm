@@ -36,7 +36,7 @@ Prepared for Vivek. Source: Linear project "Kaggle Hackathon - Name that LLM" (t
 | M1: Day-1 checks and setup | by Dec 22 | Confirm rules, leaderboard, forum findings, test structure; Kaggle access and compute; first valid submission | PRI-2 to PRI-8 |
 | M2: Foundations | Dec 25-26 | Trustworthy validation, offline notebook template with runtime profiling, clean external data | PRI-9 to PRI-12 |
 | M3: Model members | by Jan 2 | Likelihood features, large LoRA readers, complementary encoders | PRI-13 to PRI-15 |
-| M4: Specialists and first stack | by Jan 6 | Sibling-model specialists, first stacked ensemble, entry/merger checkpoint | PRI-16 to PRI-18 |
+| M4: Specialists and first stack | by Jan 6 | Sibling-model specialists, first stacked ensemble, entry checkpoint | PRI-16 to PRI-18 |
 | M5: Polish | Jan 9-10 | Remaining specialists, calibration, robustness review | PRI-19 to PRI-22 |
 | M6: Lock down | Jan 12-13 | 9 hour dry-run, pick 2 final submissions, reproducibility package | PRI-23, PRI-24 |
 
@@ -72,7 +72,7 @@ Priority order (Vivek), given 2x T4 and the 9 hour inference cap: (1) UltraBERT 
 
 - **PRI-16 First sibling specialists.** Targets the GLM / GLM-Flash / claude-fable-5 cluster and the GPT-5.x siblings, where about half of all errors sit.
 - **PRI-17 First regularized stacker and ensemble gate.** Logistic stacker on out-of-fold probabilities, tuned on replay CV, first public score of the combined system, gap to the prize line.
-- **PRI-18 Entry and merger checkpoint (Jan 6, 6:59 PM ET).** Confirm entry, decide solo versus team merge, gate review of score, gap, risks.
+- **PRI-18 Entry checkpoint (Jan 6, 6:59 PM ET).** Confirm entry and team setup, gate review of score, gap, risks.
 
 ### M5: Polish (Jan 9-10)
 
@@ -107,5 +107,5 @@ Priority order (Vivek), given 2x T4 and the 9 hour inference cap: (1) UltraBERT 
 
 - Review PR #1 (word analyzer added, 0.299 to 0.321) and PRI-25 scope.
 - Sanity-check the replay CV design (PRI-9), the foundation for everything else.
-- Opinion on solo versus team merge before the Jan 6 checkpoint (PRI-18).
+- Team setup before the Jan 6 checkpoint (PRI-18).
 - Which of the M3 members (PRI-13 to PRI-15) to prioritise if compute runs short.
