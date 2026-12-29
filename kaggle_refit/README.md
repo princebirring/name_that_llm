@@ -8,3 +8,4 @@
 - Session 2 uses `kaggle_refit_s2/` (kernel `pbirring/ntl-refit-features-s2`, `SESSION='s2'`), which lists the session 1 kernel in `kernel_sources` so rows already read are skipped. Rebuild with `python tools/build_refit_notebook.py s2 kaggle_refit_s2/ntl_refit_features_s2.ipynb`.
 - GPU hours come from the team's Kaggle quota and are logged on PRI-28.
 - Offline afterwards: `scripts/refit_evaluate.py` (head refit, replay compare with 100 seeds, panel, kill rule).
+- Final result (sessions 1 to 3, all 10,014 pool rows and 1,564 panel rows): see `docs/REFIT_RESULTS.md`. Session 3 uses `kaggle_refit_s3/`.
