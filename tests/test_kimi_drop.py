@@ -132,3 +132,20 @@ def test_verdict_thresholds():
     assert kd.drop_verdict(ok)[0]
     bad = {**ok, "default": {"mean": -0.0005, "ci95": (-0.003, 0.0)}}
     assert not kd.drop_verdict(bad)[0]
+
+
+def test_oracle_bounds_bracket_the_drop_and_respect_the_caps():
+    base = synth(n_prompts=80, strength=1.0)
+    folds = rc.make_fold_sets(base, n_sets=2)
+    res = kd.run_bounds(base, LABELS, n_seeds=6, n_sets=2, n_boot=0, read_frac=0.5, flip_cap=0.5)
+    assert res["best"]["default"]["mean"] < 0 < res["worst"]["default"]["mean"]
+    # the cap: with flip_cap=0 nothing may change, whatever the mode
+    best, drop = kd.oracle_candidates(LABELS, "best", flip_cap=0.0)
+    held = base.iloc[:200].reset_index(drop=True)
+    assert (best(held, None) == drop(held, None)).all()
+    # at most flip_cap * read_frac of the rows can change
+    best, drop = kd.oracle_candidates(LABELS, "best", read_frac=0.1, flip_cap=0.25)
+    changed = (best(held, None) != drop(held, None)).mean()
+    assert changed <= np.floor(0.25 * np.ceil(0.1 * 200)) / 200 + 1e-9
+    with pytest.raises(ValueError):
+        kd.oracle_candidates(LABELS, "nope")[0](held, None)

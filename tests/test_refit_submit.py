@@ -56,13 +56,13 @@ def test_every_code_cell_parses(nb):
 
 def test_flags_and_kimi_switch(nb):
     flags = cell_text(nb, 1)
-    for want in ("DROP_KIMI = False", "USE_REFIT_HEAD = True", 'REFIT_HEAD_DIR = ""', "USE_KIMI = not DROP_KIMI"):
+    for want in ("DROP_KIMI = True", "USE_REFIT_HEAD = True", 'REFIT_HEAD_DIR = ""', "USE_KIMI = not DROP_KIMI"):
         assert want in flags
     # evaluate just the flag lines: DROP_KIMI flips USE_KIMI, nothing else in the fork's flags moves
     lines = [l for l in flags.splitlines() if re.match(r"(DROP_KIMI|USE_\w+|REFIT_HEAD_DIR|MIX_FROM|GLM_ALPHA|CLM_W)\b", l)]
     for drop in (False, True):
         ns = {}
-        exec("\n".join(lines).replace("DROP_KIMI = False", f"DROP_KIMI = {drop}"), ns)
+        exec("\n".join(lines).replace("DROP_KIMI = True", f"DROP_KIMI = {drop}"), ns)
         assert ns["USE_KIMI"] is (not drop)
         assert ns["USE_STREAMED_GLM"] is True and ns["USE_ATLAS"] is True and ns["GLM_ALPHA"] == 0.55
 
@@ -262,3 +262,78 @@ def test_notebook_validator_agrees_with_schema_check(nb, tmp_path):
     pd.DataFrame({"id": ids, "model": ["u", "v"]}).to_parquet(p, index=False)
     assert ns["validate_submission"](p).columns.tolist() == ["id", "model"]
     assert css.check(p, ids, ["u", "v"]) == []
+
+
+# ---------------------------------------------------------------- v2: wall-clock guards
+def guard_ns(nb, nb_t0=0.0):
+    ns = {"NB_T0": nb_t0}
+    src = cell_text(nb, 2)
+    exec(src[src.index("def _stage_guard"):], ns)
+    return ns
+
+
+def test_stage_guard_is_the_pr12_guard_verbatim(nb):
+    import subprocess
+    r = subprocess.run(["git", "show", "origin/princebirring/pri-27-runtime:tools/runtime_patch.py"],
+                       cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        pytest.skip("PR #12 branch not fetched")
+    pr12 = r.stdout.split("GUARD = '''")[1].split("'''")[0]
+    body = pr12[pr12.index("def _stage_guard"):].strip()
+    assert body in cell_text(nb, 2)
+
+
+def test_stage_guard_decisions_and_env_override(nb, monkeypatch, capsys):
+    g = guard_ns(nb)["_stage_guard"]
+    assert g("glm", 5.6, now=5.5 * 3600) is True
+    assert g("glm", 5.6, now=5.7 * 3600) is False
+    assert "SKIPPED" in capsys.readouterr().out
+    monkeypatch.setenv("NTL_GLM_LATEST_START_H", "9")
+    assert g("glm", 5.6, now=8 * 3600) is True
+
+
+def test_glm_timeout_is_cut_to_the_soft_end(nb):
+    f = guard_ns(nb)["_glm_timeout"]
+    assert f(now=4 * 3600) == 8400
+    assert f(now=5.3 * 3600) == 7.5 * 3600 - 900 - 5.3 * 3600
+    assert f(now=9 * 3600) == 60.0
+
+
+def test_run_limited_kills_the_whole_process_group(nb, tmp_path):
+    import subprocess
+    import time
+    run = guard_ns(nb)["_run_limited"]
+    marker = tmp_path / "grandchild.pid"
+    t0 = time.time()
+    with pytest.raises(subprocess.TimeoutExpired):
+        run(["bash", "-c", f"sleep 300 & echo $! > {marker}; wait"], dict(os.environ), 1.5)
+    assert time.time() - t0 < 20
+    pid = int(marker.read_text())
+    time.sleep(0.5)
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+    assert run(["true"], dict(os.environ), 5) == 0
+    with pytest.raises(subprocess.CalledProcessError):
+        run(["false"], dict(os.environ), 5)
+
+
+def test_guards_are_wired_into_every_optional_stage(nb):
+    big = cell_text(nb, 42)
+    for want in ('V1_ENABLED = _stage_guard("glm", 5.3)', "_run_limited(_cmd, V1_ENV, _glm_timeout())",
+                 'if USE_KIMI and _stage_guard("kimi", 5.9):', '_stage_guard("clm", 7.2)',
+                 '_ATLAS_OK = USE_ATLAS and _stage_guard("atlas", 7.3)', "if _ATLAS_OK:",
+                 'if not FAST_COMMIT and _stage_guard("revise", 7.6):', '"--bicl_latest_start_h",\n        "3.5"'):
+        assert want in big, want
+    assert "subprocess.run(_cmd,env=V1_ENV" not in big
+
+
+def test_thresholds_leave_room_before_the_soft_end():
+    """latest start + expected seconds (4,000-row profile x 1.3 for a larger hidden set) + what must still
+    run after it stays below 7.5 h. Seconds from docs/PROFILING.md (PRI-11)."""
+    scale, soft_end = 1.3, 7.5 * 3600
+    after_glm = 358 * scale
+    assert 5.3 * 3600 + 5016 * scale + after_glm <= soft_end
+    assert 5.9 * 3600 + 3603 * scale + after_glm <= soft_end
+    assert 7.2 * 3600 + 250 * scale + 104 * scale <= soft_end
+    assert 7.3 * 3600 + 104 * scale <= soft_end
+    assert 7.6 * 3600 <= 9 * 3600 - 3600

@@ -157,3 +157,57 @@ def run_drop_test(oof, labels, n_seeds=100, n_sets=10, n_boot=1000, regimes=("de
     res["frees_s"] = KIMI_STAGE_S if ok else 0.0
     res["profile_frac"] = KIMI_STAGE_S / PROFILE_TOTAL_S
     return res
+
+
+# ---------------------------------------------------------------- bounds without Kimi votes
+READ_FRAC = 260 / 4000     # texts the Kimi stage reads (PRI-11 profile: 260 of 4,000 rows in 3,603 s)
+FLIP_CAP = 0.25            # kimi_plan.update aborts the whole vote when it changes more than 25% of its reads
+
+
+def oracle_candidates(labels, mode, read_frac=READ_FRAC, flip_cap=FLIP_CAP):
+    """Replay candidates for the largest effect the Kimi vote could have, with no Kimi data.
+
+    Rows are read in order of smallest top-2 gap (the vote only acts on close calls), at most
+    `read_frac` of the sample. Among the reads at most `flip_cap` of them may change (the fork's cap).
+    mode 'best'  : every allowed flip moves the row to its true label when that is the runner-up;
+    mode 'worst' : every allowed flip moves a correct top-1 row to the runner-up.
+    The oracle peeks at the label only to decide which allowed flip is made, never to choose the reads.
+    Returns (bound, drop) where `bound` replaces the Kimi vote and `drop` keeps the top-1 class."""
+    labels = list(labels)
+    lp = st.lp_cols(labels)
+    arr = np.asarray(labels)
+
+    def drop(sample, fit_df):
+        return arr[sample[lp].to_numpy().argmax(1)]
+
+    def bound(sample, fit_df):
+        z = sample[lp].to_numpy()
+        order = np.argsort(-z, axis=1, kind="stable")
+        top, second = order[:, 0], order[:, 1]
+        gap = z[np.arange(len(z)), top] - z[np.arange(len(z)), second]
+        n_read = int(np.ceil(read_frac * len(z)))
+        reads = np.argsort(gap, kind="stable")[:n_read]
+        y = sample["y"].map({l: i for i, l in enumerate(labels)}).to_numpy()
+        if mode == "best":
+            ok = reads[(top[reads] != y[reads]) & (second[reads] == y[reads])]
+        elif mode == "worst":
+            ok = reads[top[reads] == y[reads]]
+        else:
+            raise ValueError(mode)
+        out = top.copy()
+        flips = ok[: int(flip_cap * n_read)]
+        out[flips] = second[flips]
+        return arr[out]
+    return bound, drop
+
+
+def run_bounds(oof, labels, n_seeds=100, n_sets=10, n_boot=200, **kw):
+    """Paired 100-seed replay of drop vs the best-case and worst-case Kimi vote. dBA = BA(drop) - BA(bound):
+    negative for 'best' (most Kimi could be worth), positive for 'worst' (most it could cost)."""
+    folds = rc.make_fold_sets(oof, n_sets=n_sets)
+    out = {}
+    for mode in ("best", "worst"):
+        bound, drop = oracle_candidates(labels, mode, **kw)
+        out[mode] = {r: rc.compare(bound, drop, oof, folds, regime=r, seeds=range(n_seeds),
+                                   n_boot=n_boot if r == "default" else 0) for r in ("default", "k1", "k3")}
+    return out

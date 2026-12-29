@@ -32,14 +32,17 @@ REPORT = os.environ.get("NTL_REFIT_REPORT", "/kaggle/working/refit_head_report.j
 
 def find_head_dir(explicit="", input_root="/kaggle/input"):
     """First directory holding both dataset files: explicit path, known mounts, then a glob."""
-    cands = [explicit] if explicit else []
-    cands += list(CANDIDATE_DIRS)
-    root = Path(input_root)
-    if root.is_dir():
-        cands += [str(p.parent) for p in sorted(root.glob(f"**/{META}"))]
-    for c in cands:
-        if c and (Path(c) / ROWS).is_file() and (Path(c) / META).is_file():
+    def ok(c):
+        return bool(c) and (Path(c) / ROWS).is_file() and (Path(c) / META).is_file()
+
+    for c in ([explicit] if explicit else []) + list(CANDIDATE_DIRS):
+        if ok(c):
             return str(c)
+    root = Path(input_root)                       # last resort: walking /kaggle/input is slow, so only on a miss
+    if root.is_dir():
+        for p in sorted(root.glob(f"**/{META}")):
+            if ok(p.parent):
+                return str(p.parent)
     return ""
 
 
