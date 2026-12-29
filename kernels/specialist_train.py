@@ -21,7 +21,7 @@ LABELS = GROUPS[GROUP]
 SMOKE = os.environ.get("SMOKE") == "1"
 CFG = dict(
     group=GROUP, labels=LABELS, base="Qwen3-4B-Base", cap_per_class=int(os.environ.get("CAP", 3000)),
-    max_len=int(os.environ.get("MAX_LEN", 384)), micro_bs=int(os.environ.get("MICRO_BS", 16)), accum=2,
+    max_len=int(os.environ.get("MAX_LEN", 384)), micro_bs=int(os.environ.get("MICRO_BS", 16)), accum=int(os.environ.get("ACCUM", 2)),
     epochs=float(os.environ.get("EPOCHS", 2)), lr=1e-4, head_lr=1e-3, lora_r=16, lora_alpha=32, lora_dropout=0.05,
     warmup=0.05, seed=0, dev_frac=0.05, max_train_s=float(os.environ.get("MAX_TRAIN_S", 75 * 60)),  # pilot cap 1.5 h
     score_bs=32,
@@ -53,7 +53,12 @@ try:
     mark = torch_xla.sync if hasattr(torch_xla, "sync") else xm.mark_step
 except Exception as e:  # CPU fallback (smoke); on TPU this line in the log means torch_xla is missing
     print("torch_xla unavailable, using CPU:", repr(e), flush=True)
-    xm, DEV, mark = None, torch.device("cpu"), (lambda: None)
+    xm, mark = None, (lambda: None)
+    DEV = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")  # single-GPU variant (T4) or CPU smoke
+DEV_TYPE = getattr(DEV, "type", "xla")
+DYN = DEV_TYPE != "xla"  # dynamic padding off the TPU path (fixed shapes there avoid recompiles)
+DTYPE = torch.float16 if DEV_TYPE == "cuda" else torch.bfloat16  # T4 has no bf16
+SCALER = torch.amp.GradScaler("cuda") if DEV_TYPE == "cuda" else None  # fp16 loss scaling for the fp32 LoRA params
 log("device", DEV, "group", GROUP, "smoke", SMOKE)
 torch.manual_seed(CFG["seed"]); np.random.seed(CFG["seed"])
 
@@ -145,7 +150,7 @@ def load_model():
     path = os.path.dirname(hits[0])
     log("model path", path)
     tok = AutoTokenizer.from_pretrained(path)
-    enc = AutoModel.from_pretrained(path, torch_dtype=torch.bfloat16)
+    enc = AutoModel.from_pretrained(path, torch_dtype=DTYPE)
     return enc, tok, enc.config.hidden_size
 
 
@@ -168,6 +173,8 @@ def score(model, tok, texts):
         pad = bs - len(xb)
         if pad:  # fixed shape for XLA
             xb = torch.cat([xb, xb[:1].repeat(pad, 1)]); mb = torch.cat([mb, mb[:1].repeat(pad, 1)])
+        if DYN:
+            L = int(mb.sum(1).max()); xb, mb = xb[:, :L], mb[:, :L]
         lg = model(xb.to(DEV), mb.to(DEV))
         out.append(F.log_softmax(lg.float(), -1).cpu().numpy()[: bs - pad])
         mark()
@@ -204,12 +211,23 @@ def main():
         tot = 0.0
         for _ in range(acc):
             idx = perm[pos:pos + mb]; pos += mb
-            lg = model(X[idx].to(DEV), M[idx].to(DEV))
+            xb, mk = X[idx], M[idx]
+            if DYN:
+                L = int(mk.sum(1).max()); xb, mk = xb[:, :L], mk[:, :L]
+            lg = model(xb.to(DEV), mk.to(DEV))
             loss = (F.cross_entropy(lg.float(), Y[idx].to(DEV), reduction="none") * W[idx].to(DEV)).mean() / acc
-            loss.backward(); mark(); tot += loss.detach()
+            (SCALER.scale(loss) if SCALER else loss).backward(); mark(); tot += loss.detach()
+        if SCALER:
+            SCALER.unscale_(opt)
         torch.nn.utils.clip_grad_norm_(lora + list(model.head.parameters()), 1.0)
-        opt.step(); opt.zero_grad(set_to_none=True); mark()
+        if SCALER:
+            SCALER.step(opt); SCALER.update()
+        else:
+            opt.step()
+        opt.zero_grad(set_to_none=True); mark()
         losses.append(float(tot))  # sync once per step
+        if len(losses) >= 20 and not np.isfinite(losses[-20:]).any():
+            raise RuntimeError("loss not finite for 20 steps (fp16 overflow?)")
         if step % 10 == 0:
             log(f"step {step}/{steps} loss {np.mean(losses[-10:]):.4f} elapsed_train {time.time() - T_TRAIN:.0f}s")
         if time.time() - T0 > CFG["max_train_s"]:
