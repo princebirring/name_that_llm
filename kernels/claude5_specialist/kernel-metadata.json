@@ -1,0 +1,15 @@
+{
+  "id": "pbirring/ntl-sp-claude5",
+  "title": "ntl-sp-claude5",
+  "code_file": "ntl-sp-claude5.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": true,
+  "enable_internet": false,
+  "dataset_sources": ["pbirring/ntl-pri12-pool"],
+  "competition_sources": ["name-that-llm"],
+  "kernel_sources": [],
+  "model_sources": ["qwen-lm/qwen-3/Transformers/4b-base/1"]
+}
