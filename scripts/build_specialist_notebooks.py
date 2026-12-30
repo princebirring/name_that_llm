@@ -12,7 +12,7 @@ KERNELS = {
     "triangle": ("triangle", "triangle_specialist", {}),
     "claude5": ("claude5", "claude5_specialist", {}),
     # single T4: fp16 weights, small micro batch, smaller cap, dynamic padding (see kernels/README.md)
-    "triangle-gpu": ("triangle", "triangle_specialist_gpu", {"CAP": "2000", "MAX_LEN": "320", "MICRO_BS": "4", "ACCUM": "8", "MAX_TRAIN_S": "4200"}),
+    "triangle-gpu": ("triangle", "triangle_specialist_gpu", {"CAP": "2000", "MAX_LEN": "320", "MICRO_BS": "4", "ACCUM": "8", "MAX_TRAIN_S": "9000"}),
 }
 DEFAULT = 'GROUP = os.environ.get("GROUP") or "triangle"'
 
