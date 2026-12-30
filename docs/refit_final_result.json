@@ -1,0 +1,57 @@
+{
+  "n_pool": 10014,
+  "n_panel": 1564,
+  "limitation": "head alone, not the full fork blend",
+  "replay": {
+    "default": {
+      "regime": "default",
+      "ba_a": 0.12168808303806344,
+      "ba_b": 0.24726717933556913,
+      "mean": 0.12557909629750563,
+      "p_pos": 1.0,
+      "ci95": [
+        0.11804204592281292,
+        0.13454415204400264
+      ]
+    },
+    "k1": {
+      "regime": "k1",
+      "ba_a": 0.12124129822119462,
+      "ba_b": 0.24532274880716382,
+      "mean": 0.12408145058596919,
+      "p_pos": 1.0,
+      "ci95": null
+    },
+    "k3": {
+      "regime": "k3",
+      "ba_a": 0.1215100903493263,
+      "ba_b": 0.24818424260736485,
+      "mean": 0.12667415225803855,
+      "p_pos": 1.0,
+      "ci95": null
+    },
+    "accept": true,
+    "checks": {
+      "default_mean_pos": true,
+      "default_p_pos_ge_80": true,
+      "default_ci_lo_gt_-0.001": true,
+      "k1_not_worse": true,
+      "k3_not_worse": true
+    },
+    "kill": {
+      "wins": 100,
+      "draws": 100,
+      "win_frac": 1.0,
+      "kill": false
+    }
+  },
+  "panel": {
+    "ba_a": 0.1335517316063831,
+    "ba_b": 0.2509265746791065,
+    "ci95_diff": [
+      0.09521192742748123,
+      0.13719456192702947
+    ],
+    "n": 1564
+  }
+}

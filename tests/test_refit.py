@@ -158,3 +158,20 @@ def test_run_queue_end_to_end_with_stage_like_fork(tmp_path):
                            tmp_path / "work", tmp_path, 0)
     assert res["rows"] == 2
     assert driver.done_ids_in(tmp_path) == {"7", "8"}
+
+
+def test_result_json_is_strict_and_nan_becomes_null(tmp_path):
+    import json
+    import math
+    import sys
+    from pathlib import Path
+
+    import numpy as np
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    from refit_evaluate import _clean
+
+    out = json.dumps(_clean({"ci95": (float("nan"), math.inf), "a": np.float64(1.5), "v": np.arange(2)}), allow_nan=False)
+    assert json.loads(out) == {"ci95": [None, None], "a": 1.5, "v": [0, 1]}
+    committed = Path(__file__).resolve().parent.parent / "docs" / "refit_final_result.json"
+    json.loads(committed.read_text(), parse_constant=lambda c: pytest.fail(f"non-strict JSON constant {c}"))

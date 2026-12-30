@@ -10,6 +10,7 @@ This scores the head alone, not the full fork blend.
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -17,6 +18,19 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from refit import assemble, evaluate, head  # noqa: E402
+
+
+def _clean(o):
+    """Strict-JSON copy of o: numpy values to Python, NaN/inf (e.g. CIs not computed) to null."""
+    if hasattr(o, "tolist"):
+        o = o.tolist()
+    if isinstance(o, dict):
+        return {k: _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    if isinstance(o, float) and not math.isfinite(o):
+        return None
+    return o
 
 
 def main():
@@ -39,7 +53,7 @@ def main():
     res["replay"] = evaluate.run_compare(pool, X_tr, y_tr, labels, n_seeds=a.seeds)
     if len(panel):
         res["panel"] = evaluate.panel_eval(panel, pool, X_tr, y_tr, labels)
-    Path(a.out).write_text(json.dumps(res, indent=2, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
+    Path(a.out).write_text(json.dumps(_clean(res), indent=2, allow_nan=False) + "\n")
     print(json.dumps(res["replay"]["kill"]), "accept:", res["replay"]["accept"])
 
 
