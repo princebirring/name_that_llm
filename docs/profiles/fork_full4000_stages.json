@@ -1,0 +1,174 @@
+{
+ "source": "pbirring/ntl-fork-profile, 4,000-row stand-in, stage windows from stdout_tee.jsonl",
+ "stages": [
+  {
+   "stage": "setup + TF-IDF/qwen-embedding grouping",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 578,
+   "peak_ram_mib": 16318.4,
+   "peak_vram_mib": [
+    9469.0,
+    7549.0
+   ],
+   "read_mib_per_s": 3.04,
+   "est_s_fixed": 578
+  },
+  {
+   "stage": "r27 (Qwen3.8 27B NF4 LoRA)",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 2924,
+   "peak_ram_mib": 14536.2,
+   "peak_vram_mib": [
+    9453.0,
+    7799.0
+   ],
+   "read_mib_per_s": 15.95,
+   "est_s_fixed": 2924
+  },
+  {
+   "stage": "DeBERTa encode",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 163,
+   "peak_ram_mib": 3532.6,
+   "peak_vram_mib": [
+    14137.0,
+    3.0
+   ],
+   "read_mib_per_s": 0.91,
+   "est_s_fixed": 163
+  },
+  {
+   "stage": "bicl_phi4",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 919,
+   "peak_ram_mib": 22615.1,
+   "peak_vram_mib": [
+    14743.0,
+    14573.0
+   ],
+   "read_mib_per_s": 0.26,
+   "est_s_fixed": 919
+  },
+  {
+   "stage": "bicl_q14",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 914,
+   "peak_ram_mib": 22367.4,
+   "peak_vram_mib": [
+    14357.0,
+    13673.0
+   ],
+   "read_mib_per_s": 0.22,
+   "est_s_fixed": 914
+  },
+  {
+   "stage": "bicl_mistral (NF4)",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 1766,
+   "peak_ram_mib": 16431.9,
+   "peak_vram_mib": [
+    9509.0,
+    7873.0
+   ],
+   "read_mib_per_s": 0.21,
+   "est_s_fixed": 1766
+  },
+  {
+   "stage": "native q8 (5 folds)",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 3920,
+   "peak_ram_mib": 14439.0,
+   "peak_vram_mib": [
+    9927.0,
+    10099.0
+   ],
+   "read_mib_per_s": 0.01,
+   "est_s_fixed": 3920
+  },
+  {
+   "stage": "GLM-5.3 / flash reader (int4+IQ3)",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 5016,
+   "peak_ram_mib": 22170.6,
+   "peak_vram_mib": [
+    12869.0,
+    12343.0
+   ],
+   "read_mib_per_s": 50.18,
+   "est_s_fixed": 5016
+  },
+  {
+   "stage": "sibling + typography",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 4,
+   "peak_ram_mib": 256.3,
+   "peak_vram_mib": [
+    0.0,
+    0.0
+   ],
+   "read_mib_per_s": 0.0,
+   "est_s_fixed": 4
+  },
+  {
+   "stage": "Kimi-K3 reader",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 3603,
+   "peak_ram_mib": 6385.2,
+   "peak_vram_mib": [
+    10115.0,
+    10313.0
+   ],
+   "read_mib_per_s": 0.41,
+   "est_s_fixed": 3603
+  },
+  {
+   "stage": "class-LM member",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 250,
+   "peak_ram_mib": 9791.1,
+   "peak_vram_mib": [
+    8769.0,
+    8769.0
+   ],
+   "read_mib_per_s": 2.14,
+   "est_s_fixed": 250
+  },
+  {
+   "stage": "ATLAS",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 67,
+   "peak_ram_mib": 13175.2,
+   "peak_vram_mib": [
+    9015.0,
+    8993.0
+   ],
+   "read_mib_per_s": 1.29,
+   "est_s_fixed": 67
+  },
+  {
+   "stage": "cross-family ATLAS + final write",
+   "kind": "infer",
+   "rows": 4000,
+   "wall_s": 37,
+   "peak_ram_mib": 17020.7,
+   "peak_vram_mib": [
+    7781.0,
+    7781.0
+   ],
+   "read_mib_per_s": 0.2,
+   "est_s_fixed": 37
+  }
+ ]
+}
