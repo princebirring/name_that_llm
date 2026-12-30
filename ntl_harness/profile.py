@@ -13,6 +13,28 @@ import time
 from contextlib import contextmanager
 
 
+def telemetry_modes():
+    """Which sources the RAM and read counters use: 'process tree' / 'system' need psutil.
+
+    Without psutil, RAM covers this process only (it misses subprocess stages such as the
+    fork's infer.py) and reads are this process's /proc/self/io, so figures are under-reported.
+    """
+    try:
+        import psutil  # noqa: F401
+
+        return {"ram": "process tree", "read": "system"}
+    except ImportError:
+        return {"ram": "this process only (psutil missing, under-reports subprocesses)",
+                "read": "this process only (psutil missing, under-reports)"}
+
+
+def _warn_if_degraded(log=print):
+    modes = telemetry_modes()
+    if not modes["ram"].startswith("process tree"):
+        log(f"[profile] WARNING: psutil unavailable; RAM = {modes['ram']}; reads = {modes['read']}")
+    return modes
+
+
 def gpu_mem_mib():
     """Used MiB per GPU, [] when there is no GPU or nvidia-smi."""
     try:
@@ -83,6 +105,7 @@ class StageProfiler:
         self.gpu_fn, self.ram_fn, self.read_fn = gpu_fn, ram_fn, read_fn
         self.records = []
         self.started = time.time()
+        self.modes = _warn_if_degraded()
 
     @contextmanager
     def stage(self, name, rows=None, kind="infer", **extra):
@@ -130,7 +153,7 @@ class StageProfiler:
 
     def to_json(self, path, **meta):
         payload = {"started": self.started, "total_wall_s": round(time.time() - self.started, 3),
-                   "meta": meta, "stages": self.records}
+                   "telemetry_modes": self.modes, "meta": meta, "stages": self.records}
         with open(path, "w") as f:
             json.dump(payload, f, indent=1)
         return payload
@@ -150,6 +173,7 @@ class Timeline:
         self._stop = threading.Event()
         self._thread = None
         self.t0 = None
+        self.modes = _warn_if_degraded()
 
     def _sample(self, f):
         row = {"t": round(time.time() - self.t0, 1), "ram_mib": round(self.ram_fn(), 1),

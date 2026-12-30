@@ -20,7 +20,9 @@ Stacked on PR #8 (the fork of the 0.769 notebook). Nothing in `kaggle_fork/` is 
 
 Commands (`python -m ntl_harness ...`): `run [--rows N]`, `report profile.json`, `log KERNEL_LOG.json`.
 
-To add a real member: `Spec(Member("glm", ["models/x/glm/pytorch/p1/1", "glm"], {"config.json": None}), predict, weight, load)`, where `predict(ctx)` returns an `(n_test, 18)` array in `ctx.labels` order. Rehearse the 9 h budget with `REHEARSE_ROWS = 4000` in the last cell; that run writes only under `/kaggle/working/rehearsal/`.
+To add a real member: `Spec(Member("glm", ["models/x/glm/pytorch/p1/1", "glm"], {"config.json": None}), predict, weight, load)`, where `predict(ctx)` returns an `(n_test, 18)` array in `ctx.labels` order. Rehearse the 9 h budget with `REHEARSE_ROWS = 4000` in the last cell; that run writes only under `/kaggle/working/rehearsal/`. It is for profiling kernels only: it repeats the full load and inference pass after `submission.parquet` is written (about 5.6 h on the fork), so leave it `None` in a real submission kernel to stay inside the 9 h limit.
+
+Telemetry modes: RAM is the process tree and reads are system-wide only when `psutil` is installed. Without it the harness prints a warning and records `telemetry_modes` in `profile.json`; RAM and reads then cover this process only and under-report subprocess stages. If a member fails, `profile.json` and `budget.md` are still written with the stages that ran (`partial: true`).
 
 Offline: the template needs no pip install and no download. Input paths come from `NTL_INPUT_ROOT` (default `/kaggle/input`); the output folder from `NTL_WORKING_DIR` (default `/kaggle/working`). For the PRI-12 public pool use a glob, for example `["datasets/*/ntl-pri12-pool", "ntl-pri12-pool"]`.
 
@@ -73,9 +75,9 @@ Unmeasured or unresolved: the log gives no split inside the GLM stage between th
 
 ### Disk-read waits
 
-Effective load rate (mount size from `docs/G0_INPUTS.md` over load seconds, rerun): Phi-4 29.3 GB / 110 s = 0.27 GB/s; Qwen3-14B about 29.5 GB / 99 s = 0.30 GB/s; Mistral 94.3 GB / 372 s = 0.25 GB/s. That is a floor on the read rate, because load also includes quantization and GPU copies. It is consistent across three models of very different size, which points to input reads as the main cost. In the full run the timeline's read counter totals about 304 GiB over 20,150 s; the GLM stage averages 50 MiB/s and r27 16 MiB/s by that counter, the other stages under 3 MiB/s. Since mmap reads are not counted, these are lower bounds and do not isolate a disk-wait share of the GLM stage.
+Effective load rate (mount size from `docs/G0_INPUTS.md` over load seconds, rerun): Phi-4 29.3 GB / 110 s = 0.27 GB/s; Qwen3-14B about 29.5 GB / 99 s = 0.30 GB/s; Mistral 94.3 GB / 372 s = 0.25 GB/s. That is a floor on the read rate, because load also includes quantization and GPU copies. It is consistent across three models of very different size, which points to input reads as the main cost. In the full 4,000-row run (`fork_full4000_timeline.jsonl`) the timeline's read counter totals about 304 GiB over 20,150 s; the GLM stage averages 50 MiB/s and r27 16 MiB/s by that counter, the other stages under 3 MiB/s. Since mmap reads are not counted, these are lower bounds and do not isolate a disk-wait share of the GLM stage.
 
-The `read_mib` counters in the timeline (about 7.9 GB in total) do not reflect this: the model mounts are not counted by `psutil` block-device counters, and memory-mapped safetensors reads do not appear in `/proc/self/io`. Use the load rate above, not `read_mib_per_s`, to judge input reads. First-read timing of the full input set remains uninstrumented (the mount check only stats files, 3.5 to 4.4 s for 40 mounts).
+The `read_mib` counter in the preview-run timeline (`fork_preview_timeline.jsonl`, 3 visible rows, 748 s) totals only about 7.9 GB, against about 304 GiB in the full run above, so it does not reflect the input reads: the model mounts are not counted by `psutil` block-device counters, and memory-mapped safetensors reads do not appear in `/proc/self/io`. Use the load rate above, not `read_mib_per_s`, to judge input reads. First-read timing of the full input set remains uninstrumented (the mount check only stats files, 3.5 to 4.4 s for 40 mounts).
 
 ## Limits
 

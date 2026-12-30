@@ -19,8 +19,8 @@ profiler, writes `/kaggle/working/submission.parquet` and validates it.
 
 Replace `members.char_nb()` in the last cell with real members: a `Spec(Member(name, candidates,
 files), predict, weight, load)`. Profiling output (`profile.json`, `budget.md`) lands next to the submission.
-Set `REHEARSE_ROWS = 4000` to also rehearse the 9 h budget on repeated/augmented test rows; that
-run writes `rehearsal/` (profile, budget, `submission_scaled.parquet`) and never touches `submission.parquet`."""
+Set `REHEARSE_ROWS = 4000` (profiling kernels only, never a real submission kernel) to also
+rehearse the 9 h budget on repeated/augmented test rows; that run writes `rehearsal/` (profile, budget, `submission_scaled.parquet`) and never touches `submission.parquet`."""
 
 RUN = """import sys
 sys.path.insert(0, ".")
@@ -29,6 +29,9 @@ from ntl_harness import members, runner
 SPECS = [members.char_nb()]
 runner.run(SPECS)  # the real submission: /kaggle/working/submission.parquet
 
+# PROFILING KERNELS ONLY. Leave None in a real submission kernel: the rehearsal runs after
+# submission.parquet is written but repeats the full load and inference pass (about 5.6 h for 4,000
+# rows on the fork), which would push a real submission past the 9 h limit.
 REHEARSE_ROWS = None  # e.g. 4000: also profile at hidden-test scale into /kaggle/working/rehearsal
 if REHEARSE_ROWS:
     runner.run(SPECS, rows=REHEARSE_ROWS, out_dir=runner.working_dir() / "rehearsal")

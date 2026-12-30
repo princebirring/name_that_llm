@@ -118,3 +118,21 @@ def test_cli_log_and_report(tmp_path, capsys):
     assert main(["log", str(fix)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["readers"]["bicl_phi4"]["load_s"] == 88 and "extrapolated_4000_rows" in out
+
+
+def test_partial_profile_written_when_a_member_fails(comp, tmp_path):
+    ok = members.char_nb()
+
+    def boom(ctx):
+        raise RuntimeError("member crashed")
+
+    bad = Spec(Member("bad", ["competitions/name-that-llm"], {}), boom)
+    with pytest.raises(RuntimeError, match="member crashed"):
+        run([ok, bad], **QUIET)
+    out = tmp_path / "working"
+    prof = json.loads((out / "profile.json").read_text())
+    assert prof["meta"]["partial"] is True
+    assert [s["stage"] for s in prof["stages"]] == ["char_nb:load", "char_nb:infer", "bad:infer"]
+    assert prof["stages"][-1]["error"]
+    assert not (out / "submission.parquet").exists()
+    assert "telemetry_modes" in prof

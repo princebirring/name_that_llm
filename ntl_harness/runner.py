@@ -68,20 +68,34 @@ def run(specs, rows=None, out_dir=None, log=print, profile_interval=2.0, target_
 
     prof = StageProfiler(interval=profile_interval)
     blended = np.zeros((len(test), len(labels)))
-    total_w = 0.0
-    for spec in specs:
-        ctx = Context(train, test, labels, mounts)
-        name = spec.member.name
-        if spec.load:
-            with prof.stage(f"{name}:load", kind="load"):
-                ctx.state = spec.load(ctx)
-        with prof.stage(f"{name}:infer", rows=len(test), kind="infer"):
-            probs = np.asarray(spec.predict(ctx), dtype=float)
-        if probs.shape != (len(test), len(labels)) or not np.isfinite(probs).all():
-            raise ValueError(f"{name}: bad probability array shape {probs.shape} or non-finite values")
-        log(f"[run] member {name} done in {prof.records[-1]['wall_s']:.1f} s")
-        blended += spec.weight * probs
-        total_w += spec.weight
+
+    def write_profile(partial=False):
+        prof.to_json(out_dir / "profile.json", test_rows=len(test), run_seconds=round(time.time() - t0, 1),
+                     partial=partial)
+        table = budget_table(extrapolate(prof.records, target_rows), target_rows=target_rows)
+        (out_dir / "budget.md").write_text(table + "\n")
+        return table
+
+    try:
+        for spec in specs:
+            ctx = Context(train, test, labels, mounts)
+            name = spec.member.name
+            if spec.load:
+                with prof.stage(f"{name}:load", kind="load"):
+                    ctx.state = spec.load(ctx)
+            with prof.stage(f"{name}:infer", rows=len(test), kind="infer"):
+                probs = np.asarray(spec.predict(ctx), dtype=float)
+            if probs.shape != (len(test), len(labels)) or not np.isfinite(probs).all():
+                raise ValueError(f"{name}: bad probability array shape {probs.shape} or non-finite values")
+            log(f"[run] member {name} done in {prof.records[-1]['wall_s']:.1f} s")
+            blended += spec.weight * probs  # weights need not sum to 1: only the argmax is used
+    except BaseException:
+        if prof.records:  # keep telemetry from the members that ran, including the failed stage
+            try:
+                write_profile(partial=True)
+            except Exception as exc:  # never mask the original error
+                log(f"[run] could not write partial profile: {exc!r}")
+        raise
 
     pred = [labels[i] for i in blended.argmax(axis=1)]
     sub = pd.DataFrame({"id": test["id"].tolist(), "model": pred})
@@ -91,9 +105,7 @@ def run(specs, rows=None, out_dir=None, log=print, profile_interval=2.0, target_
     if errors:
         path.unlink()
         raise ValueError("invalid submission, file removed: " + "; ".join(errors))
-    prof.to_json(out_dir / "profile.json", test_rows=len(test), run_seconds=round(time.time() - t0, 1))
-    table = budget_table(extrapolate(prof.records, target_rows), target_rows=target_rows)
-    (out_dir / "budget.md").write_text(table + "\n")
+    table = write_profile()
     log(f"[run] wrote {path} ({len(sub)} rows)")
     log(table)
     return sub

@@ -73,3 +73,15 @@ def test_scale_test_unique_ids_and_first_copy_untouched():
     assert big.iloc[:3].equals(test)
     assert big.iloc[3]["text"] != test.iloc[0]["text"]
     assert scale_test(test, 4000).equals(big)  # deterministic
+
+
+def test_missing_psutil_is_reported(monkeypatch):
+    import sys
+
+    from ntl_harness import profile
+
+    monkeypatch.setitem(sys.modules, "psutil", None)  # makes `import psutil` raise ImportError
+    logged = []
+    assert "psutil missing" in profile.telemetry_modes()["ram"]
+    profile._warn_if_degraded(log=logged.append)
+    assert logged and "psutil" in logged[0]

@@ -87,7 +87,7 @@ def instrument(nb, standin_rows=None):
                 cell["source"] = DATA_BLOCK.sub("DATA = STANDIN_DIR\n", text, count=1).splitlines(keepends=True)
                 patched += 1
         if patched != 1:
-            raise ValueError(f"expected exactly one DATA assignment to patch, found {{patched}}")
+            raise ValueError(f"expected exactly one DATA assignment to patch, found {patched}")
     out["cells"].insert(0, code_cell(start))
     out["cells"].append(code_cell(STOP))
     return out
