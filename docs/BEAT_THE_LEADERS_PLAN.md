@@ -1,6 +1,8 @@
 # Plan to reach 0.80+ on Name That LLM: data, weights, compute
 
-Author: Drax (architecture). Date: 2026-12-24. Status: Revision 7. Decisions are in §7.
+Author: Drax (architecture). Date: 2026-12-24. Status: Revision 8. Decisions are in §7.
+
+> **Rev 8 (2026-12-30):** status, targets and next steps changed after the re-base on the 0.783 lineage (public 0.783) and the stopped refit work. See `docs/REV8_STATUS.md`. It supersedes §0.6 (odds), §4.2 (compute allocation) and the status of §5 steps 1, 4, 5 and 6. Everything else stands.
 Scope: docs only. This plan supersedes the *strategy* in `docs/DETAILED_PLAN.md` (build our own member ladder) but keeps its validation design (replay CV, leakage rules, gates). §8 lists what changes.
 
 **Evidence tags.** Every factual claim carries one:
@@ -304,3 +306,4 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
   - The PRI-12 pool is now 259k full / 199k licence-clean rows after the licence audit (PR #7).
 - **Rev 6 (2026-12-28):** D6 updated: one Kaggle team, "THE LLMINATI". G2 is the team's score and risk review.
 - **Rev 7 (2026-12-28):** wording tidied.
+- **Rev 8 (2026-12-30):** re-based on the public 0.783 notebook (scored 0.783); refit and Kimi-drop work stopped; second candidate 0.796 notebook running; replay-on-pool acceptance gate replaced by held-out train rows; two-lineage finals policy. Details in `docs/REV8_STATUS.md`.
