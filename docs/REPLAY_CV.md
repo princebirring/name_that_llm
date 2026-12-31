@@ -27,7 +27,7 @@ Accept rule (`replay_cv.accept(results, targets)`):
 1. `default`: paired mean dBA >= +0.005, prompt-bootstrap 95% CI lower bound > 0, positive in >= 80% of seeds.
 2. `balanced`: mean dBA >= +0.003.
 3. `k1` and `k3`: mean dBA >= -0.002.
-4. Collateral: no label outside the targeted group (`targets`) loses more than 1 pt of recall (default regime, pooled over seeds). An empty `targets` means every label counts.
+4. Collateral: no label outside the targeted group (`targets`) loses more than 1 pt of recall (default regime only, pooled over seeds; the balanced, k1 and k3 regimes are not checked for collateral). An empty `targets` means every label counts.
 5. Runtime fits the stage budget, with gain per added minute recorded. Not computed by the harness; the result JSON carries `runtime_s` of the replay itself, the stage cost comes from the profile.
 
 Why +0.005: with 150 prompts the harness resolves about +-0.01, and public cannot show less either, so smaller true gains should not consume submissions. A pass will usually not show on public; the leaderboard is a veto (reject if public delta < -2 SE for the change footprint), not a confirmation. No transfer factor from the proxy base to the fork has been measured: treat the CV delta as an upper bound.
@@ -39,8 +39,10 @@ The result JSON (`replay_cv.gate`) records: `accepted`, per-rule `checks`, per-r
 ```
 python scripts/gate_eval.py --train-csv <train.csv> --store <oof store> --base proxy_stack \
     --candidate member:<store member> | triangle:<sp_scores_train.parquet> | py:<candidate.py> \
-    [--targets labelA,labelB] --seeds 30 --out result.json      # --seeds 100 for the final pick
+    [--targets labelA,labelB] --seeds 30 --folds store --out result.json   # --seeds 100 for the final pick
 ```
+
+`--folds store` uses the member's own fold column (one fold set, the released-stack folds) and is the setting the recorded trust-check numbers use. The default `--folds canonical` cycles ten fold sets by seed and gives slightly different numbers (triangle final: default dBA -0.0007, CI -0.0026 to +0.0009, 20% of seeds positive, against -0.0003, CI -0.0022 to +0.0018, 23% with `--folds store`). Compare candidates only under the same `--folds` setting.
 
 `py:` files define `build(oof, labels, lp_cols, fold_sets)` returning `{"candidate": fn(sample, fit_df) -> labels, "targets": [...], "fit_extra": pool_df, "reported_only": {...}}`; the function must contain the integration rule. The exit code is 0 on PASS and 1 on FAIL. The PB115 head has a ready-made entry: `python scripts/refit_evaluate.py --features <queue dir> --rows <rows_meta.csv> --pb115-dir <dir> --train-csv <train.csv> --store <store> --base proxy_stack --gate-only --gate-out gate.json`.
 
