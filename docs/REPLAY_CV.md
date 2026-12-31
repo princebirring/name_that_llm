@@ -60,6 +60,8 @@ All on `proxy_stack` (tbn12321/ntl-stack-oof v2) with train.csv scored only, see
 | (c) triangle v3 final (`ntl-sp-triangle-gpu`, 356/356 steps) | FAIL | -0.0003 | -0.0022 to +0.0018 | 23% | +0.0001 | -0.0002 / +0.0000 | known: -0.0003, -0.0022 to +0.0018, 23%: reproduced |
 | (c) triangle partial (225/356 steps) | FAIL | -0.0013 | -0.0029 to +0.0000 | 0% | -0.0009 | -0.0009 / -0.0012 | known partial pilot -0.0013: reproduced |
 
+Result JSONs (rerun on commit 0443111, identical numbers): `docs/gate_results/{refit_head_through_rule,shipped_head_through_rule,proxy_stack_vs_tfidf,triangle_final,triangle_partial}.json`. Each records seeds, fold hash, train.csv sha256 and commit. Inputs were the local copies of the OOF store member `proxy_stack`, the TPU score parquets and the PRI-13 feature queues; the commands are in the PR description.
+
 Notes:
 
 - (a) Both heads lose against the base argmax under the rule (for the refit head, nine non-GLM labels lose 1 to 3.4 pts of recall and GLM-Flash loses 6 pts), and the refit head is +0.009 better than the shipped head through the same rule, in line with the PRI-13 train-distribution gain (+0.005, CI -0.009 to +0.019). The rule's W and entropy_ref come from the fork's `ll_model.json` and are calibrated to the fork's final logits, not to proxy_stack's, so the absolute dBA of a head on this base is pessimistic; what the check shows is that the refit head does not clear +0.005 and fails rule 1 to 4. Head-alone BA on held-out train rows (reported only): 0.2427.
