@@ -133,18 +133,126 @@ def test_harness_reproduces_known_removal(oof, fold_sets):
 
 def test_no_change_is_not_accepted(oof, fold_sets):
     c = rc.sum_logprob_candidate([cols(0), cols(1)], LABELS)
-    res = {k: rc.compare(c, c, oof, fold_sets, k, seeds=range(4), n_boot=20) for k in rc.REGIMES}
-    ok, checks = rc.accept(res)
-    assert not ok and not checks["default_mean_pos"]
+    res = {k: rc.compare(c, c, oof, fold_sets, k, seeds=range(4), n_boot=20) for k in rc.GATE_REGIMES}
+    ok, checks = rc.accept(res, targets=LABELS)
+    assert not ok and not checks["default_mean_ge_0.005"] and not checks["default_ci_lo_gt_0"]
 
 
 def test_improvement_is_accepted(oof, fold_sets):
     one = rc.sum_logprob_candidate([cols(0)], LABELS)
     both = rc.sum_logprob_candidate([cols(0), cols(1)], LABELS)
-    res = {k: rc.compare(one, both, oof, fold_sets, k, seeds=range(10), n_boot=30) for k in rc.REGIMES}
-    ok, checks = rc.accept(res, lb_delta=0.002)
+    res = {k: rc.compare(one, both, oof, fold_sets, k, seeds=range(10), n_boot=30) for k in rc.GATE_REGIMES}
+    ok, checks = rc.accept(res, targets=LABELS, lb_delta=0.002)
     assert ok, checks
-    assert not rc.accept(res, lb_delta=-0.02)[0]
+    assert not rc.accept(res, targets=LABELS, lb_delta=-0.02)[0]
+
+
+# ---------------------------------------------------------------- Tier 1 gate
+def _res(default=0.01, lo=0.002, p=0.9, balanced=0.01, k1=0.0, k3=0.0, recall=None):
+    r = {"mean": 0.0, "p_pos": 0.5, "ci95": (np.nan, np.nan)}
+    return {"default": {"mean": default, "p_pos": p, "ci95": (lo, 0.02), "recall_delta": recall or {"a": 0.0, "b": 0.0}},
+            "balanced": {**r, "mean": balanced}, "k1": {**r, "mean": k1}, "k3": {**r, "mean": k3}}
+
+
+def test_accept_passes_a_clean_result_and_each_rule_can_fail_alone():
+    assert rc.accept(_res(), targets=["a"])[0]
+    cases = {
+        "default_mean_ge_0.005": _res(default=0.0049),
+        "default_ci_lo_gt_0": _res(lo=0.0),
+        "default_p_pos_ge_80": _res(p=0.79),
+        "balanced_mean_ge_0.003": _res(balanced=0.0029),
+        "k1_mean_ge_-0.002": _res(k1=-0.0021),
+        "k3_mean_ge_-0.002": _res(k3=-0.0021),
+    }
+    for name, res in cases.items():
+        ok, checks = rc.accept(res, targets=["a"])
+        assert not ok and not checks[name], name
+        assert sum(not v for v in checks.values()) == 1, (name, checks)
+
+
+def test_accept_boundaries_are_inclusive():
+    assert rc.accept(_res(default=0.005, p=0.8, balanced=0.003, k1=-0.002, k3=-0.002), targets=["a"])[0]
+
+
+def test_accept_collateral_rule_counts_only_non_target_labels():
+    res = _res(recall={"a": -0.05, "b": -0.0099})
+    assert rc.accept(res, targets=["a"])[0]               # target label may lose recall
+    ok, checks = rc.accept(_res(recall={"a": 0.0, "b": -0.0101}), targets=["a"])
+    assert not ok and not checks["collateral_recall_loss_le_1pt"]
+    assert not rc.accept(_res(recall={"a": -0.05, "b": 0.0}), targets=[])[0]  # global change: every label counts
+
+
+def test_accept_needs_balanced_regime_recall_and_ci():
+    r = _res()
+    del r["balanced"]
+    with pytest.raises(ValueError, match="balanced"):
+        rc.accept(r, targets=[])
+    r = _res(); del r["default"]["recall_delta"]
+    with pytest.raises(ValueError, match="recall_delta"):
+        rc.accept(r, targets=[])
+    with pytest.raises(ValueError, match="bootstrap"):
+        rc.accept(_res(lo=np.nan), targets=[])
+
+
+def test_balanced_regime_has_equal_weights(oof, fold_sets):
+    w = rc.class_weights(LABELS, "balanced", np.random.default_rng(0))
+    assert set(w) == set(LABELS) and len(set(w.values())) == 1 and abs(sum(w.values()) - 1) < 1e-12
+    rng = np.random.default_rng(1)
+    wd = rc.class_weights(LABELS, "default", rng)
+    assert len(set(wd.values())) > 1                       # default still shifts the class mix
+    ks, pk = rc.REGIMES["balanced"]
+    assert (ks, pk) == rc.REGIMES["default"]               # k as default
+    # the stream really uses equal weights: no seed shifts the class mix
+    mixes = []
+    for seed, f, fit, sample, pub in rc.iter_replay_samples(oof, fold_sets, "balanced", seeds=range(6)):
+        mixes.append(sample["y"].value_counts(normalize=True).reindex(LABELS).fillna(0).to_numpy())
+    assert np.std(np.mean(mixes, axis=1)) < 1e-9 and np.max(np.abs(np.mean(mixes, 0) - 1 / L)) < 0.03
+
+
+def test_guard_raises_when_a_pool_row_is_scored(oof, fold_sets):
+    train_ids = set(oof["id"])
+    cand = rc.sum_logprob_candidate([cols(0)], LABELS)
+    rc.replay(cand, oof, fold_sets, "k1", seeds=range(1), train_ids=train_ids)  # clean stream is fine
+    pool_row = oof.iloc[[0]].assign(id="pool-0", prompt_id="pool-p0")
+    dirty = pd.concat([oof, pool_row], ignore_index=True)
+    folds = [np.append(fold_sets[0], 0)]
+    with pytest.raises(AssertionError, match="not in train.csv"):
+        rc.replay(cand, dirty, folds, "k1", seeds=range(1), train_ids=train_ids)
+    with pytest.raises(AssertionError, match="not in train.csv"):
+        list(rc.iter_replay_samples(dirty, folds, "default", seeds=range(1), train_ids=train_ids))
+    with pytest.raises(AssertionError):
+        rc.assert_scored_in_train(["pool-0"], train_ids)
+
+
+def test_pool_rows_may_sit_in_fit_df_only(oof, fold_sets):
+    train_ids = set(oof["id"])
+    pool = oof.iloc[:50].assign(id=lambda d: "pool-" + d["id"], prompt_id=lambda d: "pool-" + d["prompt_id"])
+    seen = []
+
+    def cand(sample, fit_df):
+        seen.append((sample["id"].str.startswith("pool-").any(), fit_df["id"].str.startswith("pool-").sum()))
+        return np.asarray(LABELS)[sample[cols(0)].to_numpy().argmax(1)]
+    rc.replay(cand, oof, fold_sets, "k1", seeds=range(1), train_ids=train_ids, fit_extra=pool)
+    assert not any(s for s, _ in seen) and all(n == 50 for _, n in seen)
+    with pytest.raises(AssertionError, match="overlaps"):
+        rc.replay(cand, oof, fold_sets, "k1", seeds=range(1), train_ids=train_ids, fit_extra=oof.iloc[:3])
+
+
+def test_gate_result_records_provenance(oof, fold_sets, tmp_path):
+    import json
+    tcsv = tmp_path / "train.csv"
+    oof[["id", "prompt_id"]].assign(model=oof["y"]).to_csv(tcsv, index=False)
+    one = rc.sum_logprob_candidate([cols(0)], LABELS)
+    both = rc.sum_logprob_candidate([cols(0), cols(1)], LABELS)
+    res = rc.gate(one, both, oof, fold_sets, LABELS, set(oof["id"]), train_csv=tcsv, seeds=range(6), n_boot=20,
+                  extra={"head_alone_ba": 0.5})
+    pv = res["provenance"]
+    assert pv["seeds"] == {"start": 0, "stop": 6, "n": 6} and pv["train_csv_sha256"] == rc.file_sha256(tcsv)
+    assert len(pv["fold_hash"]) == 16 and pv["commit"] and set(res["regimes"]) == set(rc.GATE_REGIMES)
+    assert res["accepted"] in (True, False) and res["reported_only"] == {"head_alone_ba": 0.5}
+    rc.dump_json(tmp_path / "r.json", res)
+    assert json.loads((tmp_path / "r.json").read_text())["provenance"]["fold_hash"] == pv["fold_hash"]
+    assert rc.fold_set_hash(oof["id"], fold_sets) == pv["fold_hash"]
 
 
 def test_group_step_only_sees_sample(oof, fold_sets):
@@ -181,8 +289,8 @@ def test_missing_id_column_raises_clear_error(oof, fold_sets):
 
 
 def test_accept_rejects_incomplete_results():
-    with pytest.raises(ValueError, match="k3"):
-        rc.accept({"default": {"mean": 0, "p_pos": 0, "ci95": (0, 0)}, "k1": {"mean": 0, "p_pos": 0, "ci95": (0, 0)}})
     ok = {"mean": 0, "p_pos": 0, "ci95": (0, 0)}
+    with pytest.raises(ValueError, match="k3"):
+        rc.accept({"default": ok, "balanced": ok, "k1": ok}, targets=[])
     with pytest.raises(ValueError, match="ci95"):
-        rc.accept({"default": {"mean": 0, "p_pos": 0}, "k1": ok, "k3": ok})
+        rc.accept({"default": {"mean": 0, "p_pos": 0}, "balanced": ok, "k1": ok, "k3": ok}, targets=[])

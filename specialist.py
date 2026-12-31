@@ -3,6 +3,7 @@
 Scope (docs/BEAT_THE_LEADERS_PLAN.md step 6): the specialist never adds an 18-class head.
 It only reorders the shipped pipeline's top-2 labels when both are in the triangle and the
 pipeline margin is small. Training data is the licence-clean pool (PRI-12), never train rows.
+It is judged by the Tier 1 gate on train rows (replay_cv.accept); pool/panel numbers are diagnostics.
 """
 from __future__ import annotations
 
@@ -126,26 +127,23 @@ def rerank_candidate(labels, lp_cols, tri=TRIANGLE):
 
 
 # ---------------------------------------------------------------- evaluation
-def evaluate_rerank(oof, labels, lp_cols, tri=TRIANGLE, regimes=("default", "k1", "k3"), seeds=range(30), n_boot=300):
-    """Paired baseline vs re-rank on replay CV. `oof` needs id, prompt_id, fold, y, lp cols, sp cols.
-    Returns acceptance verdict plus per-class recall (triangle vs other) on the default regime."""
-    fold_sets = [oof["fold"].to_numpy()]
+def evaluate_rerank(oof, labels, lp_cols, tri=TRIANGLE, regimes=rc.GATE_REGIMES, seeds=range(30), n_boot=300,
+                    train_ids=None, fold_sets=None):
+    """Paired baseline vs re-rank on replay CV, judged by the Tier 1 gate (replay_cv.accept).
+    `oof` needs id, prompt_id, fold, y, lp cols, sp cols; `fold_sets` defaults to the store's `fold`
+    column (one set). `train_ids` turns on the guard that every scored row is a train.csv row.
+    The triangle's recall gain and the A2 numbers stay in the output as diagnostics."""
+    fold_sets = fold_sets if fold_sets is not None else [oof["fold"].to_numpy()]
     base, rr = baseline_candidate(labels, lp_cols), rerank_candidate(labels, lp_cols, tri)
-    results = {r: rc.compare(base, rr, oof, fold_sets, r, seeds, n_boot=n_boot) for r in regimes}
-    ok, checks = rc.accept(results) if all(r in results for r in ("default", "k1", "k3")) else (None, {})  # A1, A3
-    ra = rc.replay(base, oof, fold_sets, "default", seeds)
-    rb = rc.replay(rr, oof, fold_sets, "default", seeds)
-
-    def recall(res):
-        return {c: float((g["yhat"] == c).mean()) for c, g in res.groupby("y")}
-    qa, qb = recall(ra), recall(rb)
-    cls = {c: {"base": qa[c], "rerank": qb[c], "delta": qb[c] - qa[c]} for c in qa}
+    results = {r: rc.compare(base, rr, oof, fold_sets, r, seeds, n_boot=n_boot, train_ids=train_ids) for r in regimes}
+    ok, checks = rc.accept(results, targets=tri) if all(r in results for r in rc.GATE_REGIMES) else (None, {})
+    cls = {c: {"delta": v} for c, v in results["default"]["recall_delta"].items()}
     tri_d = float(np.mean([cls[t]["delta"] for t in tri if t in cls]))
     oth = [v["delta"] for c, v in cls.items() if c not in tri]
-    out = {"compare": results, "accepted_a1_a3": ok, "checks": checks, "per_class": cls,
+    out = {"compare": results, "accepted": ok, "checks": checks, "accepted_a1_a3": ok, "per_class": cls,
            "triangle_recall_delta": tri_d, "other_recall_delta_mean": float(np.mean(oth)),
            "other_recall_delta_min": float(np.min(oth))}
     d = results["default"]
-    out["a2_pass"] = bool(d["mean"] >= 0.003 and tri_d >= 0.02)  # kill rule: below either, kill
+    out["a2_pass"] = bool(d["mean"] >= 0.005 and tri_d >= 0.02)  # diagnostic: dBA at the gate bar and triangle recall +2 pts
     out["a4_pass"] = bool(out["other_recall_delta_min"] >= -0.01)
     return out
