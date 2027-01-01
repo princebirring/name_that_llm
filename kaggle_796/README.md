@@ -25,7 +25,7 @@ prints `wr_dir: using <path>`, and if nothing is found lists the `clm14` folders
 
 | Field | Pulled | Here | Why |
 |---|---|---|---|
-| `id` | `areebbb/0-796-six-replies-four-readers` | `<your-kaggle-username>/ntl-796-six-replies-four-readers` | replace the placeholder with the username you run it under |
+| `id` | `areebbb/0-796-six-replies-four-readers` | `pbirring/ntl-796-six-replies-four-readers` | private kernel slug |
 | `title` | `0.796 | Six Replies, Four Readers` | `ntl-796-six-replies-four-readers` | must match the id slug |
 | `is_private` | false | true | |
 | `id_no` | author's id | removed | belongs to the original; can make a push fail |
@@ -44,7 +44,7 @@ From a machine with the Kaggle CLI signed in as the account in `id`:
 
 ```
 python -m kaggle kernels push -p kaggle_796
-python -m kaggle kernels status <your-kaggle-username>/ntl-796-six-replies-four-readers
+python -m kaggle kernels status pbirring/ntl-796-six-replies-four-readers
 ```
 
 The push runs the 3-row preview (3 min 31 s on 2026-12-30). Its log must contain `wr_dir: using .../adapter_c1.json` and
