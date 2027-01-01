@@ -88,7 +88,7 @@ def test_compare_pipeline_runs_on_synthetic_features():
     p = head.fit_head(Xt, yt, 3)(X)
     assert p.shape == (n, 3) and (p.argmax(1) == y).mean() > 0.6
     res = evaluate.run_compare(df, Xt, yt, labels, n_seeds=3, n_sets=2, n_boot=0, regimes=("default", "k1", "k3"))
-    assert res["kill"]["draws"] == 3 and "accept" in res
+    assert res["kill"]["draws"] == 3 and res["distribution"] == "pool" and "accept" not in res
 
 
 def test_notebook_builder_covers_v1_modules(tmp_path, monkeypatch):
@@ -175,3 +175,74 @@ def test_result_json_is_strict_and_nan_becomes_null(tmp_path):
     assert json.loads(out) == {"ci95": [None, None], "a": 1.5, "v": [0, 1]}
     committed = Path(__file__).resolve().parent.parent / "docs" / "refit_final_result.json"
     json.loads(committed.read_text(), parse_constant=lambda c: pytest.fail(f"non-strict JSON constant {c}"))
+
+
+# ---------------------------------------------------------------- Tier 1 gate port
+def _labels18():
+    return ["claude-fable-5", "claude-opus-4-6", "claude-opus-4-8", "claude-opus-5", "claude-sonnet-5",
+            "gemini-3.1-pro-preview", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash", "glm-5.3",
+            "glm-5.3-flash", "gpt-5.5", "gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-6-astra",
+            "kimi-k3", "qwen3.8-max"]
+
+
+def test_head_rule_reads_only_max_cover_of_rows_and_keeps_the_rest():
+    from refit import evaluate
+    labels = _labels18()
+    rng = np.random.default_rng(0)
+    n = 40
+    lp = np.log(rng.dirichlet(np.ones(18) * 0.3, n))
+    seen = {}
+
+    def head(X):
+        seen["n"] = len(X)
+        p = np.full((len(X), 18), 1e-3); p[:, 9] = 0.9
+        return p / p.sum(1, keepdims=True)
+    cfg = {**evaluate.INTEGRATION, "max_changed": 1.0}
+    yhat, info = evaluate.apply_head_rule(lp, head, np.zeros((n, 115)), labels, cfg)
+    assert seen["n"] == int(0.30 * n) == info["n_sel"]
+    base = np.asarray(labels)[lp.argmax(1)]
+    glm_mass = np.exp(lp[:, [9, 10]]).sum(1)
+    read = np.argsort(-glm_mass, kind="stable")[: info["n_sel"]]
+    unread = np.setdiff1d(np.arange(n), read)
+    assert (yhat[unread] == base[unread]).all()
+
+
+def test_head_rule_change_cap_drops_the_stage():
+    from refit import evaluate
+    labels = _labels18()
+    rng = np.random.default_rng(1)
+    n = 40
+    lp = np.log(rng.dirichlet(np.ones(18) * 0.3, n))
+
+    def head(X):
+        p = np.full((len(X), 18), 1e-6); p[:, 10] = 1.0
+        return p / p.sum(1, keepdims=True)
+    yhat, info = evaluate.apply_head_rule(lp, head, np.zeros((n, 115)), labels, {**evaluate.INTEGRATION, "max_changed": 0.0})
+    assert (yhat == np.asarray(labels)[lp.argmax(1)]).all()   # a cap of 0 leaves every base label
+    free, finfo = evaluate.apply_head_rule(lp, head, np.zeros((n, 115)), labels, {**evaluate.INTEGRATION, "max_changed": 1.0})
+    assert finfo["dropped"] is None and finfo["changed"] > 0 and (free != yhat).any()  # the head does move rows
+    assert info["dropped"] == "change_cap"
+
+
+def test_gate_refit_head_runs_and_never_scores_pool_rows():
+    pytest.importorskip("lightgbm")
+    from refit import evaluate
+    labels = _labels18()
+    rng = np.random.default_rng(0)
+    n_p, per = 40, 18
+    rows = [(f"t{p}-{j}", f"p{p}", labels[j]) for p in range(n_p) for j in range(per)]
+    oof = pd.DataFrame(rows, columns=["id", "prompt_id", "y"])
+    yi = oof["y"].map({l: i for i, l in enumerate(labels)}).to_numpy()
+    z = rng.normal(size=(len(oof), 18)); z[np.arange(len(oof)), yi] += 1.5
+    for j, l in enumerate(labels):
+        oof["lp_" + l] = z[:, j] - np.log(np.exp(z).sum(1))
+    X = rng.normal(size=(len(oof), 115)); X[:, 0] += yi
+    oof = pd.concat([oof, pd.DataFrame(X, columns=feature_cols())], axis=1)
+    pool = oof.iloc[:100][["id", "prompt_id", "y", *feature_cols()]].assign(id=lambda d: "pool-" + d["id"], prompt_id=lambda d: "pool-" + d["prompt_id"])
+    res = evaluate.gate_refit_head(oof, pool, labels, oof["id"], None, seeds=range(2), n_boot=0 + 5)
+    assert set(res["regimes"]) == {"default", "balanced", "k1", "k3"} and res["provenance"]["n_fit_extra_rows"] == 100
+    assert res["targets"] == ["glm-5.3", "glm-5.3-flash"] and "head_alone_ba_heldout_train" in res["reported_only"]
+    assert res["integration_rule"]["max_cover"] == 0.30 and res["integration_rule"]["hybrid_alpha"] == 0.20
+    with pytest.raises(AssertionError, match="not in train.csv"):  # a pool row in the scored stream
+        evaluate.gate_refit_head(pd.concat([oof, pool.iloc[:3].assign(**{"lp_" + l: 0.0 for l in labels})], ignore_index=True),
+                                 None, labels, oof["id"], None, seeds=range(1), n_boot=0 + 5)

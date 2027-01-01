@@ -45,7 +45,7 @@ def test_write_read_roundtrip_and_meta(tmp_path, base):
     assert list(df.columns)[:4] == ["id", "prompt_id", "fold", "y"]
     assert list(df.columns)[4:] == st.lp_cols(LABELS)
     assert m2["config_hash"] == st.config_hash({"name": "a"}) == meta["config_hash"]
-    assert set(m2["replay_ba"]) == {"default", "k1", "k3"}
+    assert set(m2["replay_ba"]) == {"default", "balanced", "k1", "k3"}
     assert m2["grouped_ba"] > 0.3 and len(m2["confusion"]) == L and len(m2["per_class_recall"]) == L
     assert m2["leak_free"] is True
     json.loads((tmp_path / "a.meta.json").read_text())

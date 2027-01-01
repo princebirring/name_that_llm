@@ -109,3 +109,17 @@ def test_trainer_class_weights_zero_count_guard(tmp_path, monkeypatch):
     w = mod.class_weights([100, 0, 50])
     assert np.isfinite(w).all() and w[1] > 0
     assert np.allclose(mod.class_weights([30, 30, 30]), 1.0)
+
+
+def test_rerank_is_judged_by_the_tier1_gate_and_guarded():
+    df, tri = synth(6.0)
+    lpc = st.lp_cols(LABELS)
+    res = sp.evaluate_rerank(df, LABELS, lpc, tri=tri, seeds=range(6), n_boot=20, train_ids=set(df["id"]))
+    assert set(res["compare"]) == {"default", "balanced", "k1", "k3"}
+    assert "collateral_recall_loss_le_1pt" in res["checks"] and res["accepted"] == res["accepted_a1_a3"]
+    assert res["accepted"] is True, res["checks"]          # a strong specialist clears the gate
+    df0, tri0 = synth(0.0)
+    res0 = sp.evaluate_rerank(df0, LABELS, lpc, tri=tri0, seeds=range(6), n_boot=20, train_ids=set(df0["id"]))
+    assert res0["accepted"] is False                       # no signal: no promotion
+    with pytest.raises(AssertionError, match="not in train.csv"):
+        sp.evaluate_rerank(df, LABELS, lpc, tri=tri, seeds=range(1), n_boot=0, train_ids=set(df["id"].iloc[1:]))

@@ -103,3 +103,15 @@ rule 3 of §4 offline first. Adding more readers to the stack remains negative p
    acceptable for a final submission that may need an open-source release (rules §2.5)? The plan lists share-alike data as an
    open staff question (§2.1). If not, the same notebook without the writer stage is the ~0.785 version (V43).
 4. Which two finals, and who decides at G2?
+
+## 7. Reconciliation notes (added after merging the train-distribution gate and the input audit)
+
+These notes only align this file with documents merged since it was written; the sections above are unchanged.
+
+1. **Acceptance rule.** §4 item 3 asks for a paired gain on held-out train rows grouped by `prompt_id`, expected at least +0.01. The operational gate is `docs/REPLAY_CV.md` (Tier 1, `replay_cv.gate`): scored rows are `train.csv` rows only, and a change passes the default regime at paired mean dBA >= +0.005 with a prompt-bootstrap 95% CI lower bound > 0 and a gain in >= 80% of seeds, or the balanced regime at mean dBA >= +0.003. Use that gate as the definition of "accepted". The +0.01 figure is the size of gain worth planning around (about the resolution of 150 prompts), not a second threshold. Public score stays a veto only (reject if public delta < -2 SE), not a confirmation.
+2. **Quota readings.** §1 cites a reading of 00:14 of 30 h after the scoring rerun. `docs/rebase_inputs.md` records 19.44 h used before and after the hidden-data reruns. Both say the reruns did not bill the quota; the absolute values differ because they are different readings.
+3. **Inputs not covered by the audit.** `docs/rebase_inputs.md` surveyed the inputs of the 0.783 notebooks. Candidate B adds two more datasets: `chesteryuan/qwen3-14b-base-nf4-prequant` (not audited; licence to be read) and `azzamradman/ntl-clm14-c1-copy` (CC BY-SA 4.0 copy of a withdrawn dataset, upstream training data undocumented, see open question 3). The other inputs are identical to `kaggle_rebase/`. The shard mirrors and `sanpier/ntl-classlm-gpt4` mirror are provisional in the audit.
+4. **Runtime margin.** The 8 h 45 min limit in candidate B starts at the first code cell (`NOTEBOOK_STARTED`), so the roughly 15 minutes to the 9 h cap must also cover Kaggle boot and mount time before that cell and the recovery step after a kill. Record the total session time of the first full run in `kaggle_796/README.md` and keep the 0.783 notebook (8 h 30 limit) as the lineage with more margin.
+5. **Other public results.** The 0.30 / 0.35 class-balance variant (`kaggle_rebase_b/`) scored 0.780 on public, against 0.783 for the 0.75 / 1.0 run, within the public SE of about 0.011.
+6. **Placeholder id.** `kaggle_796/kernel-metadata.json` keeps `<your-kaggle-username>` in `id`; it must be replaced before `kernels push`.
+7. **Revision label.** `docs/BEAT_THE_LEADERS_PLAN.md` has two "Rev 8" history lines (this status update, 2026-12-30, and the Tier 1 gate change, 2026-12-31); both belong to the same plan revision.

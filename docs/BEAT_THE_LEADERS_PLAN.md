@@ -128,7 +128,7 @@ The team ruled out all paid generation on 2026-12-24 (Revision 2). The research 
 - **Free judge, replacing the first-party set [I]:** a frozen **holdout panel** of ~400 pool prompts (≈ 5–7k passages).
   - Selection: the most host-faithful pool rows, scored by a train-only classifier (Open Pool fidelity weights), spread over all 18 labels.
   - Isolation: at least 0.3 cosine away from all train prompts, and removed from every training set.
-  - It is a weaker judge than fresh first-party text, because held-out community sources once got the LB sign wrong [R]. So it is a *second* check only. A change needs a replay-CV win first, then no loss on the panel, then one LB reading.
+  - It is a weaker judge than fresh first-party text, because held-out community sources once got the LB sign wrong [R]. So it is a *second* check only. A change needs a Tier 1 gate pass on train rows first (`docs/REPLAY_CV.md`); the panel is a diagnostic on pool-distribution rows and does not decide; the LB is a veto.
 
 ### 2.5 Leak-free split design (built under PRI-12)
 
@@ -209,7 +209,7 @@ Owners:
 - **Star Lord:** coordination.
 - **Vivek:** ML review.
 
-Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no loss on the holdout panel, then one LB reading.
+Acceptance for any score change that can be fitted without train leakage (Tier 1): the train-distribution gate in `docs/REPLAY_CV.md` (default dBA ≥ +0.005 with bootstrap CI lower > 0 and positive in ≥ 80% of seeds; balanced ≥ +0.003; k1 and k3 ≥ −0.002; no non-target label loses > 1 pt recall), scored through the decision on held-out train rows. Pool replay and the holdout panel are diagnostics (pool distribution) and never decide. The LB is a veto, not a confirmation. Changes inside the fork's own members use the LB once per change (Tier 2).
 
 | # | Step | Dates | Owner | Expected gain [I] | Kill criterion | Parallel with |
 |---|---|---|---|---|---|---|
@@ -217,8 +217,8 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 | 2 | **Harness on the forked stack:** replay CV from public OOFs + per-stage time profile | Dec 26–29 | Gamora; Rocket verifies | 0 (enables every later step) | Harness cannot reproduce a known removal (e.g. GLM off ≈ −0.04) | 1, 3 |
 | 3 | **PRI-12 leak-filtered public pool + holdout panel + licence list** | Dec 25–30 | Drax spec → Gamora (or a worker) code; Rocket verifies ACs | 0 directly; feeds 5–6 | Filters remove > 15% of rows: review thresholds before use | 1, 2 |
 | 4 | **Runtime engineering.** First test: drop or replace Kimi-K3, which PRI-11 measured at 3,603 s for 260 rows (Vivek review). Then Kaggle Models mounts, /tmp copies, and dropping members with about 0 marginal gain, to free 1–2 h. Add a 7.5 h wall-clock guard and a missing-mount fallback in the harness runner, so slow disks or a deleted community mount skip optional late stages instead of hitting 9 h | Dec 29–Jan 4 | Gamora; Groot | +0.003 to +0.010 (Kimi on more rows; GLM full coverage) | < 45 min freed | 5, 6 |
-| 5 | **Likelihood fusion refit on more rows** (10–20k pool rows at the test-time builds, Kaggle T4) | Dec 31–Jan 6 | Gamora; Groot (quota) | +0.002 to +0.012 | Paired wins < 60% | 4, 6 |
-| 6 | **Sibling specialists** (Claude 5-way, GPT 5-way, Gemini 4-way, GLM/Fable) on the filtered pool, trained on TPU v5e-8; **swap in, do not add**: each specialist either replaces a slow reader (e.g. bicl_mistral, 29 min) or acts only as a top-2 sibling reranker, never as another 18-class head (Vivek review) | Dec 30–Jan 8 | Gamora | +0.000 to +0.020, very uncertain | Within-family panel gain < +2 pts, or stack gain < +0.003 | 4, 5 |
+| 5 | **Likelihood fusion refit on more rows** (10–20k pool rows at the test-time builds, Kaggle T4) | Dec 31–Jan 6 | Gamora; Groot (quota) | +0.002 to +0.012 | Tier 1 gate fails (`docs/REPLAY_CV.md`): default dBA < +0.005, CI lower ≤ 0, or positive in < 80% of seeds. The earlier 60%-wins rule on pool rows is retired | 4, 6 |
+| 6 | **Sibling specialists** (Claude 5-way, GPT 5-way, Gemini 4-way, GLM/Fable) on the filtered pool, trained on TPU v5e-8; **swap in, do not add**: each specialist either replaces a slow reader (e.g. bicl_mistral, 29 min) or acts only as a top-2 sibling reranker, never as another 18-class head (Vivek review) | Dec 30–Jan 8 | Gamora | +0.000 to +0.020, very uncertain | Tier 1 gate fails (`docs/REPLAY_CV.md`): default dBA < +0.005, CI lower ≤ 0, positive in < 80% of seeds, balanced < +0.003, k1 or k3 < −0.002, or a non-target label loses > 1 pt recall. The panel's within-family gain is a diagnostic only | 4, 5 |
 | 7 | **G2 score and risk review** (Jan 6 12:00 UTC) | Jan 5–6 | Drax; Rocket verifies; the team decides | Protects the score: decides which stages stay for the final week | — | — |
 | 8 | Integration, 3 full dry runs ≤ 8 h, choose 2 finals (best + different-lineage) | Jan 9–13 | Gamora; Rocket verifies | Protects the score | Any dry run > 8.5 h: drop the last stage | — |
 
@@ -239,9 +239,9 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 |---|---|---|
 | Public inputs deleted or emptied before we submit (refused at submit) | Med [R] | Mirror small inputs now; for big builds, keep a fallback variant that skips the stage |
 | Disk I/O variance pushes the run over 9 h | High [R: 20–264 MB/s] | Time guards per stage; 7.5 h wall-clock guard that skips optional late stages (step 4); target ≤ 8 h on slow sessions |
-| Public/private shake-up (different class mix, SE ~0.01) | High [V/R] | Select on replay CV + panel, not public LB |
+| Public/private shake-up (different class mix, SE ~0.01) | High [V/R] | Select on the Tier 1 train-distribution gate, not public LB or the panel |
 | Free Kaggle quota too small (D5) | Med-high [I] | Use TPU for training; trim rehearsals; weekly budget in PRI-28 |
-| Holdout panel misleads (community text ≠ host text) | Med [R] | Panel is a veto only; replay CV leads |
+| Holdout panel misleads (community text ≠ host text) | Med [R] | Panel is a diagnostic only; the Tier 1 gate on train rows decides |
 | Staff rule against CC BY-SA, non-commercial or post-ruling proxy rows | Low-med [V open question] | Licence-clean variant ready from PRI-12 |
 | Agents cannot submit or accept rules on Kaggle | Certain [I] | Agents prepare notebooks; kernels run on Kaggle as team submissions (5 per day) |
 
@@ -307,3 +307,4 @@ Acceptance for any score change: paired replay-CV wins in ≥ 70% of draws, no l
 - **Rev 6 (2026-12-28):** D6 updated: one Kaggle team, "THE LLMINATI". G2 is the team's score and risk review.
 - **Rev 7 (2026-12-28):** wording tidied.
 - **Rev 8 (2026-12-30):** re-based on the public 0.783 notebook (scored 0.783); refit and Kimi-drop work stopped; second candidate 0.796 notebook running; replay-on-pool acceptance gate replaced by held-out train rows; two-lineage finals policy. Details in `docs/REV8_STATUS.md`.
+- **Rev 8 (2026-12-31):** train-distribution promotion gate (`docs/REPLAY_CV.md`, Tier 1). The step 5 and step 6 kill rules and the general acceptance rule change from pool replay / panel to the Tier 1 rule; pool replay and the panel are diagnostics.
