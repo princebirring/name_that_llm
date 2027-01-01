@@ -54,6 +54,17 @@ Mirror status: no mirrors exist yet. Mirrors will be named `pbirring/ntl-mirror-
 - A killed stage mid-write cannot corrupt the output: checkpoints are written to `pending` and renamed, and each candidate is re-validated.
 - Not verified: per-stage timings of this notebook. The fork (0.769) hidden rerun ended at most 7 h 18 min including queue; this notebook adds a Gemma-4 31B reader, up to 6 replies per prompt and the Kimi paired review, so slack is smaller. The runtime log will come from the runtime survey (not started); expect the final stages to be the ones dropped if the limit hits.
 
+## Licence flags to resolve before finals
+
+Full per-input audit (sizes, licences, mirrors): https://github.com/princebirring/name_that_llm/pull/20 (`docs/rebase_inputs.md`, open at time of writing). Flags recorded here so they are not lost:
+
+- `emilianoneosephiroth/ntl-qwen3-14b-pair-adapters`: licence Unknown.
+- `harshitakumari256/ntl-flash-pair-archive`: CC BY-SA 4.0 (share-alike).
+- Other inputs: licence unclear or share-alike (see the list under "Inputs" and the audit above).
+- Phi-4 and Llama (`jagatkiran/microsoft-phi-4`, `alexchilton/llama-3-1-8b-base`): model licence conditions need checking.
+
+All of these are to be resolved before finals.
+
 ## GPU quota
 
 `get_accelerator_quota_statistics` on 2026-12-29: GPU 62,295 s used (17.30 h) of 108,000 s (30 h), TPU 0 of 72,000 s, refresh 2027-01-02 00:00 UTC. Whether hidden-test reruns bill this quota is not shown by any earlier record in this repo (the Dec 24 fork rerun fell in the previous window). To settle it: read the GPU figure immediately before and after the next submission finishes; interactive/scheduled kernel runs do bill it, so the delta of a submission-only run is clean evidence.
