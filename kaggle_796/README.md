@@ -40,7 +40,7 @@ lasts close to 8 h 41 min, about 15 minutes below the 9 h cap.
 
 ## Run
 
-From a machine with the Kaggle CLI signed in as the account in `id`:
+With the Kaggle CLI configured:
 
 ```
 python -m kaggle kernels push -p kaggle_796
