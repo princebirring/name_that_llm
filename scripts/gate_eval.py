@@ -2,7 +2,8 @@
 
     python scripts/gate_eval.py --train-csv train.csv --store STORE --base proxy_stack \
         --candidate member:NAME | py:path/to/candidate.py | triangle:SPECIALIST_SCORES.parquet \
-        [--targets labelA,labelB | all | none] [--seeds 30] [--folds canonical|store] [--out result.json]
+        [--targets labelA,labelB | all | none] [--seeds 30] [--folds store|canonical] [--out result.json]
+(use `--folds store` to reproduce the recorded trust-check numbers; the default `canonical` gives slightly different ones)
 
 Candidates (always taken through the decision, never head-alone):
   member:NAME   another leak-free OOF store member, scored by argmax of its log-probs against the base.
