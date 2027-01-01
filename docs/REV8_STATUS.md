@@ -75,18 +75,18 @@ Team submissions page, 2026-12-30 [V]:
 5. **Preview checks.** Read the preview log before every submit: `Exact public format preview: True`, mounts verified, and for
    candidate B the line `Writer model check: N of M replies read`. Note the model copy speed (the Gemma copy ran at
    43 MB/s on one host, against 159 MB/s earlier): a slow host is the usual cause of timeouts.
-6. **Account split.** Scored runs use the account with the most quota left; `pbirring` keeps its remaining quota (12.6 h at the Dec 29 reading) for
+6. **Quota use.** Scored runs go where the most GPU quota is left; the remaining quota (12.6 h at the Dec 29 reading) is kept for
    experiments.
 
 ## 5. Next steps
 
 | When | Step | Owner |
 |---|---|---|
-| Dec 30 to 31 | Candidate B: submit the version whose preview passed, wait about 8.7 h plus queue; record score and total runtime in `kaggle_796/README.md` | Vivek |
-| Dec 31 | Read the GPU quota after that run; repeat the "reruns are not billed" check | Vivek |
-| Dec 31 to Jan 2 | If B scores 0.79 or more and finishes with margin, keep it as a final candidate; otherwise keep the 0.783 run. Optionally one more public variant (for example ATLAS Pair Decisions V9, claimed 0.785) for lineage diversity, not for +/-0.002 tweaks | Vivek, Prince |
-| Jan 2 | Weekly quota reset (not a constraint any more) | |
-| By Jan 5 | Prince reviews this PR; update the plan if the team disagrees | Prince |
+| Dec 30 to 31 | Candidate B: submit the version whose preview passed, wait about 8.7 h plus queue; record score and total runtime in `kaggle_796/README.md` | Team |
+| Dec 31 | Read the GPU quota after that run; repeat the "reruns are not billed" check | Team |
+| Dec 31 to Jan 2 | If B scores 0.79 or more and finishes with margin, keep it as a final candidate; otherwise keep the 0.783 run. Optionally one more public variant (for example ATLAS Pair Decisions V9, claimed 0.785) for lineage diversity, not for +/-0.002 tweaks | Team |
+| Jan 2 | Weekly quota reset (not a constraint any more) | Team |
+| By Jan 5 | Team reviews this PR; update the plan if the team disagrees | Team |
 | Jan 6 | G2 score and risk review (12:00 UTC). Entry and team-merger deadline 23:59 UTC [V] | Team |
 | Jan 6 to 12 | Choose two finals (different lineages, one with 30 minutes or more of margin). Confirm both preview runs are clean. No new code unless it passes rule 3 of §4 | Team |
 | Jan 13 23:59 UTC | Internal freeze; final deadline Jan 14 23:59 UTC | Team |
