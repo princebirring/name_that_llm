@@ -1,0 +1,193 @@
+{
+  "tier": 1,
+  "accepted": false,
+  "checks": {
+    "default_mean_ge_0.005": false,
+    "default_ci_lo_gt_0": false,
+    "default_p_pos_ge_80": false,
+    "balanced_mean_ge_0.003": false,
+    "k1_mean_ge_-0.002": false,
+    "k3_mean_ge_-0.002": false,
+    "collateral_recall_loss_le_1pt": false
+  },
+  "targets": [
+    "glm-5.3",
+    "glm-5.3-flash"
+  ],
+  "gate": {
+    "default_min_mean": 0.005,
+    "default_min_p_pos": 0.8,
+    "balanced_min_mean": 0.003,
+    "k_min_mean": -0.002,
+    "max_collateral_loss": 0.01
+  },
+  "regimes": {
+    "default": {
+      "regime": "default",
+      "ba_a": 0.8019181246932457,
+      "ba_b": 0.7884002854853378,
+      "mean": -0.01351783920790804,
+      "p_pos": 0.2,
+      "ci95": [
+        -0.022356919174678004,
+        -0.004964724703137799
+      ],
+      "recall_delta": {
+        "claude-fable-5": -0.015384615384615441,
+        "claude-opus-4-6": -0.015904572564612307,
+        "claude-opus-4-8": -0.016778523489932917,
+        "claude-opus-5": -0.03356890459363959,
+        "claude-sonnet-5": -0.016014234875444844,
+        "gemini-3.1-pro-preview": 0.0,
+        "gemini-3.6-flash": 0.0021645021645021467,
+        "gemini-3.7-flash": 0.0021097046413502407,
+        "gemini-3.8-flash": -0.0020790020790021346,
+        "glm-5.3": -0.017857142857142794,
+        "glm-5.3-flash": -0.06072874493927127,
+        "gpt-5.5": 0.005565862708719838,
+        "gpt-5.6-luna": -0.0022883295194507935,
+        "gpt-5.6-sol": 0.0,
+        "gpt-5.6-terra": -0.001980198019801982,
+        "gpt-6-astra": 0.00203252032520318,
+        "kimi-k3": -0.03373493975903619,
+        "qwen3.8-max": -0.013445378151260456
+      }
+    },
+    "balanced": {
+      "regime": "balanced",
+      "ba_a": 0.7956656643349901,
+      "ba_b": 0.7850455471564551,
+      "mean": -0.010620117178535015,
+      "p_pos": 0.1,
+      "ci95": [
+        null,
+        null
+      ],
+      "recall_delta": {
+        "claude-fable-5": -0.04780114722753348,
+        "claude-opus-4-6": -0.01008064516129037,
+        "claude-opus-4-8": -0.03131524008350739,
+        "claude-opus-5": -0.044397463002114224,
+        "claude-sonnet-5": 0.016064257028112428,
+        "gemini-3.1-pro-preview": 0.0,
+        "gemini-3.6-flash": 0.001941747572815511,
+        "gemini-3.7-flash": 0.0019083969465649164,
+        "gemini-3.8-flash": -0.008016032064128265,
+        "glm-5.3": 0.012500000000000067,
+        "glm-5.3-flash": -0.0662650602409639,
+        "gpt-5.5": 0.012170385395537497,
+        "gpt-5.6-luna": -0.01200000000000001,
+        "gpt-5.6-sol": 0.0039447731755424265,
+        "gpt-5.6-terra": 0.0,
+        "gpt-6-astra": 0.0,
+        "kimi-k3": -0.019607843137254832,
+        "qwen3.8-max": -0.006072874493927127
+      }
+    },
+    "k1": {
+      "regime": "k1",
+      "ba_a": 0.8003315652414535,
+      "ba_b": 0.7871471275043436,
+      "mean": -0.013184437737110144,
+      "p_pos": 0.23333333333333334,
+      "ci95": [
+        null,
+        null
+      ],
+      "recall_delta": {
+        "claude-fable-5": -0.05622489959839361,
+        "claude-opus-4-6": -0.025000000000000022,
+        "claude-opus-4-8": -0.015384615384615441,
+        "claude-opus-5": -0.02448979591836742,
+        "claude-sonnet-5": 0.01388888888888884,
+        "gemini-3.1-pro-preview": 0.0,
+        "gemini-3.6-flash": -0.012711864406779627,
+        "gemini-3.7-flash": -0.007722007722007707,
+        "gemini-3.8-flash": 0.022388059701492602,
+        "glm-5.3": 0.0062893081761006275,
+        "glm-5.3-flash": -0.07522123893805299,
+        "gpt-5.5": 0.004255319148936176,
+        "gpt-5.6-luna": -0.01342281879194629,
+        "gpt-5.6-sol": -0.003968253968253954,
+        "gpt-5.6-terra": 0.0,
+        "gpt-6-astra": 0.0,
+        "kimi-k3": -0.03738317757009346,
+        "qwen3.8-max": -0.004444444444444473
+      }
+    },
+    "k3": {
+      "regime": "k3",
+      "ba_a": 0.7947368618097259,
+      "ba_b": 0.7804397382054914,
+      "mean": -0.014297123604234878,
+      "p_pos": 0.06666666666666667,
+      "ci95": [
+        null,
+        null
+      ],
+      "recall_delta": {
+        "claude-fable-5": -0.05882352941176461,
+        "claude-opus-4-6": -0.018808777429467183,
+        "claude-opus-4-8": -0.021276595744680882,
+        "claude-opus-5": -0.03544303797468362,
+        "claude-sonnet-5": -0.007949125596184436,
+        "gemini-3.1-pro-preview": 0.0,
+        "gemini-3.6-flash": -0.004587155963302725,
+        "gemini-3.7-flash": 0.004464285714285698,
+        "gemini-3.8-flash": 0.0009551098376312517,
+        "glm-5.3": -0.0026525198938992522,
+        "glm-5.3-flash": -0.04530744336569581,
+        "gpt-5.5": 0.0013568521031207537,
+        "gpt-5.6-luna": -0.011884550084889645,
+        "gpt-5.6-sol": -0.001187648456057011,
+        "gpt-5.6-terra": 0.0,
+        "gpt-6-astra": 0.0,
+        "kimi-k3": -0.04278728606356963,
+        "qwen3.8-max": -0.00849256900212314
+      }
+    }
+  },
+  "provenance": {
+    "seeds": {
+      "start": 0,
+      "stop": 30,
+      "n": 30
+    },
+    "n_boot": 1000,
+    "n_fold_sets": 1,
+    "fold_hash": "0b4ecd50c4edd77c",
+    "train_csv_sha256": "40a22ce8d88c5f46feb4637a099db815bef5f713ffe53e89dbe1b7b21de77707",
+    "n_scored_rows": 2699,
+    "n_fit_extra_rows": 10014,
+    "commit": "0443111f440fb4773cfeaa423337f1c39d2b4bda"
+  },
+  "runtime_s": 29.1,
+  "reported_only": {
+    "head_alone_ba_heldout_train": {
+      "per_fold": [
+        0.24859514687100898,
+        0.24814814814814815,
+        0.26111111111111107,
+        0.20555555555555557,
+        0.25
+      ],
+      "mean": 0.24268199233716475,
+      "note": "head alone, on held-out train rows; reported only, never decides"
+    }
+  },
+  "integration_rule": {
+    "select_classes": [
+      "glm-5.3",
+      "glm-5.3-flash"
+    ],
+    "max_cover": 0.3,
+    "hybrid_alpha": 0.2,
+    "marg_w": 1.2,
+    "marg_href": 0.9,
+    "W": 1.5,
+    "entropy_ref": 0.5692304418233374,
+    "max_changed": 0.25
+  },
+  "candidate": "pb115_refit_head_through_integration_rule",
+  "base": "proxy_stack"
+}
